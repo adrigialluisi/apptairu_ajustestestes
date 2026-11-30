@@ -1,0 +1,193 @@
+.stop {
+  display: flex;
+  gap: var(--space-3);
+  position: relative;
+  padding-bottom: var(--space-4);
+}
+
+/* divisória entre paradas (ajustes-88): sob o conteúdo, com 16px de cada lado (ajustes-97: 16px entre paradas) */
+.stop:not(.stopLast) > .content {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--card-border);
+}
+
+.stopLast {
+  padding-bottom: 0;
+}
+
+.dot {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  /*
+    Anel na cor de fundo real onde a bolinha fica (o .dayCard/.sheet em
+    volta é --card, nunca --bg-top — esse só cobre a faixa do app bar) —
+    é o que faz a bolinha parecer "vazada", mesmo truque da referência do
+    Figma, com o token de fundo certo do Tairu.
+  */
+  border: 3px solid var(--card);
+  position: relative;
+  z-index: 1;
+}
+
+/*
+  Linha conectora: no próprio .stop (não no dot), do pé da bolinha até a
+  bolinha da próxima parada — antes ela tinha 20px fixos e não alcançava a
+  próxima parada quando a de cima tinha foto ou descrição. left = centro da
+  bolinha de 14px; top = margem (3px) + bolinha (14px); bottom = -margem da
+  próxima. Some na última parada.
+*/
+.stop:not(.stopLast)::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 17px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--card-border);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* "Parada 1" à esquerda e a tag de quem sugeriu no canto direito (ajustes-94) */
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 20px;
+}
+
+/*
+  Escolhida por convidado (ajustes-94): o bloco da parada ganha o fundo bem suave na cor da pessoa
+  (8%) e a borda na mesma cor. --text no fundo tingido ≥ 15.36:1, --muted ≥ 6.70:1.
+*/
+.tinted,
+.stop:not(.stopLast) > .tinted {
+  padding: var(--space-3);
+  background: var(--stop-tint);
+  border: 1px solid var(--stop-color);
+  border-radius: var(--radius-card);
+}
+
+/* só de convidado (ajustes-111): tracejada na cor da pessoa (todas ≥ 3:1 no branco, tokens.css) */
+.guestOnly,
+.stop:not(.stopLast) > .guestOnly {
+  padding: var(--space-3);
+  background: var(--card);
+  border: 1.5px dashed var(--stop-color);
+  border-radius: var(--radius-card);
+}
+
+.orderLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/*
+  Nome que abre o detalhe (ajustes-110): parece texto (mesma fonte e cor, sublinhado fino), com alvo
+  de 44px de altura sem aumentar a linha (::before). Sem preflight: fundo e borda zerados.
+*/
+.titleButton {
+  position: relative;
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--field-border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.titleButton::before {
+  content: '';
+  position: absolute;
+  inset: -12px -4px;
+}
+
+.titleSkipped {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.description {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.photo {
+  width: 100%;
+  max-width: 280px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--card-border);
+  margin-top: 2px;
+}
+
+/* sem foto real: mesma caixa da foto, com a ilustração da categoria (docs/ajustes-70-...md, 2.3) */
+.photoFallback {
+  color: var(--field-border); /* stone-500, 3.97:1 no --placeholder */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--placeholder);
+  font-size: 48px;
+  line-height: 1;
+}
+
+.tags {
+  margin-top: 2px;
+}
+
+/* Faixa única de ações (Foto · Gasto · ⋯) no rodapé da parada, numa linha só (ajustes-88). */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* trilho de 32px (ajustes-104): bolinha centrada nele, linha no centro (16px) até o próximo item */
+.rail .dot {
+  margin-left: 9px;
+  margin-right: 9px;
+}
+
+.rail:not(.stopLast)::before {
+  left: 15px;
+  bottom: -4px;
+}

@@ -1,0 +1,86 @@
+/* visual shadcn (docs/ajustes-72-...md): fundo branco, borda superior stone-200, sombra sutil (flutua) */
+.nav {
+  display: flex;
+  border-top: 1px solid var(--card-border);
+  background: var(--card);
+  box-shadow: var(--shadow-sheet);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  animation: bottomNavIn 200ms ease-out;
+}
+
+@keyframes bottomNavIn {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav {
+    animation: none;
+  }
+}
+
+.item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* topo (ajustes-102): ícones na mesma altura em todos os itens */
+  justify-content: flex-start;
+  gap: 2px;
+  min-height: var(--touch-target);
+  padding: var(--space-2) 2px;
+  /* inativo stone-500 (4.8:1); ativo bordô (6.08:1) */
+  color: var(--field-border);
+  text-decoration: none;
+}
+
+.iconWrap {
+  position: relative;
+  display: inline-flex;
+}
+
+/* ícone lucide de 22px (ajustes-72, seção 4), cor herdada do item */
+.icon {
+  width: 22px;
+  height: 22px;
+}
+
+/*
+  Selos de progresso (ver docs/ajustes-22-trilha-progresso-e-salvo.md):
+  check = seção com critério de "completa" satisfeito; count = contagem
+  informativa (convites), não uma meta. Cores: check usa --accent (mesmo
+  destaque de estado ativo/positivo do app); count usa --muted,
+  deliberadamente mais discreto.
+*/
+/* posição dos selos de progresso no canto do ícone (o visual vem do Badge, BottomNav.tsx) */
+.progressBadge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+}
+
+/*
+  5 itens (ver docs/ajustes-26-central-inicio-documentos-splash.md), 375px
+  de largura ÷ 5 = 75px por item, menos padding. Rótulo de 11px (ajustes-72,
+  seção 4): "Convidados", o mais longo, ocupa ~58px — cabe com folga.
+  Convenção de tab bar (rótulo menor que texto de corpo).
+*/
+.label {
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  line-height: 1.15;
+  letter-spacing: -0.1px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.itemActive {
+  color: var(--accent);
+}

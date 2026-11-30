@@ -1,0 +1,449 @@
+/*
+  Recordação em formato stories (docs/ajustes-76-viagem-passada-e-recordacao.md).
+  Tela cheia, fundo stone-900. Cores só dos tokens do Tairu; contraste:
+  - branco sobre --accent (#B23345) 6.08:1 · sobre --accent-dark 9.67:1 · sobre stone-900 17.49:1
+  - --accent-dark sobre --accent-soft 8.62:1
+  - texto do painel sobre o mapa: branco sobre stone-900 a 92% (≥ 14:1 no pior caso)
+  Tipografia de "display" (40px/32px) é exceção deliberada da escala, só aqui:
+  o formato retrospectiva depende de número/título grande.
+*/
+.player {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--text);
+  color: var(--text-on-dark);
+  overflow: hidden;
+  outline: none;
+  user-select: none;
+}
+
+/* ---------- mapa (camada de baixo, fica montado o tempo todo pra o voo ser contínuo) ---------- */
+.mapWrap {
+  position: absolute;
+  inset: 0;
+  /* contexto de empilhamento próprio: os panes do Leaflet (z-index 400+) não passam por cima do texto */
+  z-index: 0;
+  isolation: isolate;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.mapVisible {
+  opacity: 1;
+}
+.mapLayer,
+.mapLayer :global(.leaflet-container) {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-mid);
+  font-family: inherit;
+}
+.mapLayer :global(.leaflet-div-icon),
+.mapLayer :global(.story-city-label) {
+  background: none;
+  border: none;
+}
+.mapLayer :global(.leaflet-control-attribution) {
+  margin-bottom: 0;
+  font-size: 10px;
+}
+:global(.story-route-draw) {
+  stroke-dasharray: 3000;
+  stroke-dashoffset: 3000;
+  animation: storyDraw 2.4s ease-out forwards;
+}
+@keyframes storyDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- zonas de toque ---------- */
+.tapZones {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  z-index: 1;
+}
+.tapPrev,
+.tapNext {
+  height: 100%;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tapPrev {
+  flex: 0 0 30%;
+}
+.tapNext {
+  flex: 1;
+}
+.tapPrev:focus-visible,
+.tapNext:focus-visible {
+  outline: 2px solid var(--text-on-dark);
+  outline-offset: -4px;
+}
+
+/* ---------- conteúdo do slide ---------- */
+.content {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none; /* toques passam pras zonas; só os botões do fecho recebem */
+  display: flex;
+  flex-direction: column;
+}
+.enter {
+  animation: storyEnter 450ms ease-out;
+}
+@keyframes storyEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.slide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: 96px var(--space-6) var(--space-8);
+}
+.bgAccent {
+  background: var(--accent);
+}
+.bgDark {
+  background: var(--text);
+}
+.bgAccentDark {
+  background: var(--accent-dark);
+}
+
+/* painel de texto em cima do mapa */
+.mapPanel {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-6) var(--space-8);
+  background: linear-gradient(to top, rgba(28, 25, 23, 0.96) 70%, rgba(28, 25, 23, 0));
+}
+.outroPanel {
+  padding-top: 48px;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.display {
+  margin: 0;
+  font-size: 40px;
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+}
+.headline {
+  margin: 0;
+  font-size: 32px;
+  line-height: var(--line-height-tight);
+  font-weight: var(--font-weight-bold);
+}
+.lead {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-medium);
+}
+.body {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--line-height-normal);
+}
+.footnote {
+  margin: 0;
+  font-size: var(--text-sm);
+  opacity: 0.9;
+}
+
+/* números */
+.numbers {
+  margin: var(--space-4) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.numberRow {
+  display: flex;
+  flex-direction: column-reverse;
+  animation: storyEnter 500ms ease-out both;
+}
+.numberValue {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1.1;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.numberLabel {
+  font-size: var(--text-lg);
+}
+
+/* chips com nomes de lugares */
+.chips {
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: var(--text-sm);
+}
+
+/*
+  Cartões de foto (ajustes-91): borda a borda, sem grade de 4. A barra do topo continua legível
+  pelo degradê do .top. Legenda branca sobre degradê stone-900 a 85% (≥ 12:1 no pior caso).
+*/
+.photoSlide {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: 4px;
+  background: var(--text);
+}
+.photo-full {
+  grid-template-rows: 1fr;
+}
+.photo-split {
+  grid-template-rows: 1fr 1fr;
+}
+.photo-hero {
+  grid-template-rows: 2fr 1fr;
+}
+.heroRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  min-height: 0;
+}
+.frame {
+  position: relative;
+  margin: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+.frameImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* zoom lento (Ken Burns): 1.0 → 1.08 durante o cartão; a duração vem do cartão, a pausa também */
+.kenBurns {
+  animation-name: kenBurns;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  transform-origin: 50% 40%;
+}
+@keyframes kenBurns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+.frameCaption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-8) var(--space-6) var(--space-6);
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-medium);
+  background: linear-gradient(to top, rgba(28, 25, 23, 0.85), rgba(28, 25, 23, 0));
+}
+.frameCaptionSmall {
+  padding: var(--space-5) var(--space-3) var(--space-2);
+  font-size: var(--text-sm);
+}
+.tileEmpty {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* linha bem pequena no cartão da cidade: de onde vêm as fotos (o crédito de cada uma vai pro cartão final) */
+.sourceLine {
+  margin: var(--space-2) 0 0;
+  font-size: 11px;
+  opacity: 0.85;
+}
+
+/* destaque */
+.highlightList {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+.highlightList li {
+  min-width: 0;
+}
+/* branco no bordô: 6.08:1 */
+.highlightDesc {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* fecho */
+.contributors {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+}
+.contributorAvatars {
+  display: flex;
+}
+.contributorAvatars > * + * {
+  margin-left: -4px;
+}
+.outroActions {
+  pointer-events: auto;
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.outroRow {
+  display: flex;
+  gap: var(--space-2);
+}
+.shareNote {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: var(--text-sm);
+}
+
+/* ---------- topo: barras de progresso + ações ---------- */
+.top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  padding: var(--space-3) var(--space-3) var(--space-6);
+  background: linear-gradient(to bottom, rgba(28, 25, 23, 0.55), rgba(28, 25, 23, 0));
+  pointer-events: none;
+}
+.bars {
+  display: flex;
+  gap: var(--space-1);
+}
+.bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.4);
+  overflow: hidden;
+}
+.barFill {
+  display: block;
+  height: 100%;
+  background: var(--text-on-dark);
+}
+.topRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+.counter {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.topActions {
+  display: flex;
+  pointer-events: auto;
+}
+.iconButton {
+  width: var(--touch-target);
+  height: var(--touch-target);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-on-dark);
+  font-size: 22px;
+  cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mapWrap,
+  .numberRow {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* "Onde ficamos" (ajustes-112): foto da 1ª parada da cidade ao fundo, escurecida pelo véu */
+.staySlide {
+  position: relative;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.stayBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* véu: 55% de preto em cima e 85% embaixo, onde fica o texto — branco ≥ 7:1 mesmo sobre calçada clara */
+.staySlide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.85) 60%);
+}
+.stayIcon {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 96px;
+  opacity: 0.35;
+}
+.stayText {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

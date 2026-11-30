@@ -1,0 +1,210 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mapBox {
+  position: relative;
+  /*
+    contexto de empilhamento próprio (ajustes-101e): sem ele as camadas do Leaflet (z-index 400 e
+    1000) disputavam com o resto da tela e cobriam o "+ Adicionar" flutuante (z-30) na Agenda → Mapa
+  */
+  isolation: isolate;
+  height: 360px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  border: 1px solid var(--card-border);
+}
+
+.mapBox :global(.leaflet-container) {
+  height: 100%;
+  width: 100%;
+  font-family: inherit;
+}
+
+/*
+  Leaflet desenha um fundo branco + borda em todo divIcon por padrão
+  (.leaflet-div-icon) — anulado aqui porque o pino já é desenhado inteiro
+  via HTML/CSS inline no createDayIcon, sem depender de nenhum ícone de
+  imagem (evita o problema clássico de asset de marcador do Leaflet não
+  resolver certo com bundler).
+*/
+.mapBox :global(.leaflet-div-icon) {
+  background: none;
+  border: none;
+}
+
+/* linha da rota de cada dia: a cor sai do token (ajustes-80) */
+.mapBox :global(.route-day-1) { stroke: var(--map-day-1); }
+.mapBox :global(.route-day-2) { stroke: var(--map-day-2); }
+.mapBox :global(.route-day-3) { stroke: var(--map-day-3); }
+.mapBox :global(.route-day-4) { stroke: var(--map-day-4); }
+
+/* popup no estilo do cartão do Google: cantos maiores, sombra suave, sem a setinha pesada */
+.mapBox :global(.leaflet-popup-content-wrapper) {
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 10px rgba(28, 25, 23, 0.2);
+}
+.mapBox :global(.leaflet-popup-content) {
+  margin: var(--space-2);
+  min-width: 200px;
+}
+
+/* controles: canto inferior direito, acima da atribuição */
+.controls {
+  position: absolute;
+  right: var(--space-2);
+  bottom: 28px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* controles à esquerda (Agenda → Mapa, ajustes-101e): o "+ Adicionar" flutuante fica no canto direito */
+.controlsLeft {
+  right: auto;
+  left: var(--space-2);
+}
+
+/* pino recém-adicionado (ajustes-101e): pulsa 2 vezes; sem animação pra quem pediu menos movimento */
+@media (prefers-reduced-motion: no-preference) {
+  .mapBox :global(.route-map-pin.pin-flash svg) {
+    animation: pin-flash 0.6s ease-in-out 2;
+    transform-origin: 50% 100%;
+  }
+}
+
+@keyframes pin-flash {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+.zoomGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.popup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* ações do pino na Agenda → Mapa (ajustes-101b): linha inteira embaixo da foto e do texto */
+.popupActions {
+  flex: 1 0 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.popupPhoto {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-photo);
+  object-fit: cover;
+}
+
+/* fotos do lugar na viagem passada (ajustes-94): até 3 miniaturas embaixo do texto */
+.popupPhotos {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.popupThumb {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-photo);
+  object-fit: cover;
+}
+
+.popupText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.popupName {
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text);
+}
+
+.popupMeta {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/*
+  Legenda dos dias por cima do mapa (ajustes-88): canto superior esquerdo, cartão branco a 92%
+  (o mapa quase não aparece por trás: --text fica perto dos 17.49:1 do branco), visível sem rolar.
+*/
+.legend {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1000;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 60%;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--text);
+}
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.legendSwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+}
+
+/* "Só de convidado" (ajustes-111): o anel do pino, sem preenchimento */
+.legendGuest {
+  border: 2.5px solid var(--field-border);
+  background: var(--card);
+}
+
+.missingNote {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.emptyState,
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+
+.emptyStateText,
+.fallbackText {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}

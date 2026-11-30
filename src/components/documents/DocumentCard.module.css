@@ -1,0 +1,28 @@
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.showButton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  background: none;
+  border: none;
+  color: var(--accent-dark);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* alvo de toque de 44px pro telefone da central (mesmo visual do OtherItemCard) */
+.phoneLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
+/* Selos de acesso (ajustes-66) — ícone + texto, nunca só cor */

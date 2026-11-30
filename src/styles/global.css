@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap');
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/*
+  iPhone (ajustes-96): a página nunca rola pros lados. `clip` (Safari 16+) corta sem virar
+  contêiner de rolagem — o `hidden` faria o body rolar no lugar da janela e quebraria o sticky da
+  Início; o `hidden` fica só pra navegador antigo. Carrosséis e faixas de abas rolam por dentro.
+*/
+html,
+body {
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
+@supports (overflow-x: clip) {
+  html,
+  body {
+    overflow-x: clip;
+  }
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-platform='ios'] {
+  font-family: var(--font-ios);
+}
+
+[data-platform='android'] {
+  font-family: var(--font-android);
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+/*
+  iOS dá zoom automático ao tocar num campo com fonte menor que 16px — e a tela fica ampliada,
+  rolando pros lados (ajustes-96). Todo campo de texto, select e textarea tem 16px, por cima do
+  15px (--text-base) dos componentes; o !important vence as classes do Tailwind e dos CSS Modules.
+*/
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+select,
+textarea {
+  font-size: 16px !important;
+}
+
+/* Foco de teclado visível em qualquer elemento interativo: anel de 2px
+   bordô (6.08:1 no branco, 5.58:1 no stone-100 — ver tokens.css), que segue
+   o raio do próprio elemento. Sem `border-radius` aqui de propósito: antes
+   ele forçava 4px e obrigava cada componente a reafirmar o raio num CSS
+   Module (docs/ajustes-72-virada-visual-shadcn.md). Nunca remover sem
+   substituto equivalente. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+a {
+  color: inherit;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

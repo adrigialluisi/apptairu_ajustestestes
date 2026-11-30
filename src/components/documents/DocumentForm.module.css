@@ -1,0 +1,24 @@
+.holderField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.holderHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.suffix {
+  padding-right: var(--space-4);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Emissão e Validade um embaixo do outro (ajustes-86): lado a lado, com o botão do calendário, a data não cabia */
+.dateStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}

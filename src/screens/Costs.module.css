@@ -1,0 +1,19 @@
+/* Abas + conteúdo formam um grupo (16px); entre os grupos de lançamento, 32px */
+.tabsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* lista filtrada sem nada (ajustes-106): --muted no stone-100 do miolo, 6.99:1 */
+.emptyFilter {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--muted);
+}

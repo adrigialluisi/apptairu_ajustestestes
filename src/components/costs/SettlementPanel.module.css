@@ -1,0 +1,203 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.blockTitle {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.memberCard,
+.transfer,
+.invite {
+  /* fundo, borda, raio, sombra e padding: Card do shadcn (docs/ajustes-74-...md) */
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.memberName {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+}
+
+.memberNameYou {
+  font-weight: var(--font-weight-bold);
+  color: var(--accent-dark);
+}
+
+.memberMeta {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.balance {
+  margin-top: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--text);
+}
+
+.balanceReceive {
+  color: var(--success);
+}
+
+.balanceOwe {
+  color: var(--accent-dark);
+}
+
+.transfer {
+  gap: var(--space-3);
+}
+
+.transferText {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+}
+
+/* a conta em uma linha (ajustes-106): --text no branco 17.49:1 */
+.accountLine {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--line-height-normal);
+  color: var(--text);
+}
+
+/* pra quem a pessoa deve / de quem vai receber, no cartão dela (ajustes-106) */
+.memberTransfers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) 0 0;
+  list-style: none;
+  border-top: 1px solid var(--card-border);
+}
+
+.memberTransfer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.memberTransferText {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-base);
+  color: var(--text);
+}
+
+.memberTransferText strong {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* "Registrar pagamento" aberto dentro da transferência (ajustes-90) */
+.paymentForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.paymentActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Histórico de acertos: uma linha por pagamento, divisória entre elas; --text no branco 17.49:1 */
+.historyList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+}
+
+.historyRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+}
+
+.historyRow + .historyRow {
+  border-top: 1px solid var(--card-border);
+}
+
+.historyIcon {
+  flex: none;
+  color: var(--muted);
+}
+
+.historyText {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.allSet {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--success);
+}
+
+.invite {
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.inviteText {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text);
+}
+
+/* link secundário do estado vazio (ajustes-95): --accent-dark no branco 9.67:1, alvo de 44px */
+.inviteLink {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--accent-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

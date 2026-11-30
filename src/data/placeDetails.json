@@ -1,0 +1,232 @@
+{
+  "about": "Horário, dias de funcionamento e faixa de preço dos lugares de src/data/places.json (ajuste 105). Pesquisado na web em 18/nov/2026. Sem valores exatos em moeda local (mudam rápido com a inflação argentina): só a faixa. 'openDays' (0 = domingo … 6 = sábado) só nos lugares que de fato fecham em algum dia. hours = null quando nenhuma fonte confiável confirmou o horário.",
+  "checkedAt": "2026-11-18",
+  "priceKinds": {
+    "gratis": "Grátis",
+    "gratis-reserva": "Grátis, com inscrição",
+    "pago": "Ingresso pago",
+    "$": "Barato",
+    "$$": "Preço médio",
+    "$$$": "Caro",
+    "$$$$": "Muito caro"
+  },
+  "places": [
+    {
+      "id": "ba-casa-rosada",
+      "priceKind": "gratis-reserva",
+      "hours": "Visita guiada sáb, dom e feriados, 10h–18h",
+      "note": "Por fora, dá pra ver todo dia. Visita por dentro só no fim de semana, com inscrição prévia. O Museo Casa Rosada (atrás do prédio) abre qua a dom, 11h–18h, grátis.",
+      "sourceUrl": "https://www.360meridianos.com/casa-rosada-buenos-aires/"
+    },
+    {
+      "id": "ba-obelisco",
+      "priceKind": "gratis",
+      "hours": "Espaço público, sempre aberto",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-teatro-colon",
+      "priceKind": "pago",
+      "hours": "Visitas guiadas todos os dias, 9h–17h",
+      "note": "Visita de uns 50 min; reservar o horário. Estrangeiro paga tarifa geral.",
+      "sourceUrl": "https://buenosaires.gob.ar/teatro-colon"
+    },
+    {
+      "id": "ba-la-boca-caminito",
+      "priceKind": "gratis",
+      "hours": "Rua aberta; lojas e ateliês de dia",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-la-bombonera",
+      "priceKind": "pago",
+      "hours": "Museu e estádio todos os dias, 10h–18h",
+      "note": "Tour guiado do estádio em horários fixos. Em dia de jogo pode mudar.",
+      "sourceUrl": "https://www.civitatis.com/en/buenos-aires/bombonera-stadium-museo-pasion-boquense-tickets"
+    },
+    {
+      "id": "ba-feria-san-telmo",
+      "priceKind": "gratis",
+      "hours": "Domingos, 10h–17h",
+      "openDays": [0],
+      "sourceUrl": "https://buenosaires.gob.ar/museos/buenos-aires-museo/ferias-permanentes-y-temporarias"
+    },
+    {
+      "id": "ba-recoleta-cemiterio",
+      "priceKind": "pago",
+      "hours": "Todos os dias, 9h–17h",
+      "note": "Turista estrangeiro paga entrada; só cartão.",
+      "sourceUrl": "https://cityvoyagerhub.com/es/cultura-local/recoleta-cementerio-museos-paseo/"
+    },
+    {
+      "id": "ba-basilica-pilar",
+      "priceKind": "gratis",
+      "hours": null,
+      "note": "Igreja com entrada livre. O museu dos claustros tem horário próprio; confirmar no local.",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-rosedal-palermo",
+      "priceKind": "gratis",
+      "hours": "Ter a dom, 10h–18h",
+      "openDays": [0, 2, 3, 4, 5, 6],
+      "note": "Fecha às segundas e em dias de chuva ou vento forte.",
+      "sourceUrl": "https://buenosaires.gob.ar/gcaba_historico/parque-3-de-febrero"
+    },
+    {
+      "id": "ba-jardim-japones",
+      "priceKind": "pago",
+      "hours": "Todos os dias, 10h–18h45",
+      "sourceUrl": "https://www.infoviajera.com/?p=104130"
+    },
+    {
+      "id": "ba-floralis-generica",
+      "priceKind": "gratis",
+      "hours": "Praça pública, sempre aberta",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-malba",
+      "priceKind": "pago",
+      "hours": "Qui a seg, 12h–20h; qua, 11h–20h",
+      "openDays": [0, 1, 3, 4, 5, 6],
+      "note": "Fecha às terças. Quarta tem entrada mais barata.",
+      "sourceUrl": "https://www.malba.org.ar/en/category/visitar"
+    },
+    {
+      "id": "ba-puente-de-la-mujer",
+      "priceKind": "gratis",
+      "hours": "Espaço público, sempre aberto",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-cabana-las-lilas",
+      "priceKind": "$$$",
+      "hours": null,
+      "note": "Almoço e jantar; confirmar horário e reservar.",
+      "sourceUrl": "https://guide.michelin.com/jp/ja/ciudad-autonoma-de-buenos-aires/buenos-aires_777009/restaurant/cabana-las-lilas"
+    },
+    {
+      "id": "ba-avenida-corrientes",
+      "priceKind": "gratis",
+      "hours": "Rua; teatros e pizzarias abertos até tarde",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-monumental-river",
+      "priceKind": "pago",
+      "hours": "Museu todos os dias, 10h–19h",
+      "note": "Em dia de jogo não tem tour no estádio.",
+      "sourceUrl": "https://lapaginamillonaria.com/riverplate/Museo-River-toda-la-pasion-en-un-solo-lugar-20170729-0007.html"
+    },
+    {
+      "id": "ba-cafe-tortoni",
+      "priceKind": "$$",
+      "hours": "Todos os dias, desde cedo",
+      "note": "Show de tango pago, no fim da tarde e à noite, com reserva.",
+      "sourceUrl": "https://www.civitatis.com/en/buenos-aires/tango-show-cafe-tortoni/"
+    },
+    {
+      "id": "ba-don-julio",
+      "priceKind": "$$$$",
+      "hours": "Todos os dias, 12h–16h e 19h–1h",
+      "note": "Reserva difícil; pedir com antecedência.",
+      "sourceUrl": "https://www.cronista.com/clase/gourmet/el-mejor-restaurante-de-america-latina-esta-en-buenos-aires-cuanto-sale-comer-en-este-exclusivo-lugar"
+    },
+    {
+      "id": "ba-la-cabrera",
+      "priceKind": "$$$",
+      "hours": null,
+      "note": "Happy hour todos os dias, 18h30–20h, com desconto na carta inteira.",
+      "sourceUrl": "https://www.lacabrera.com.ar/"
+    },
+    {
+      "id": "ba-la-brigada",
+      "priceKind": "$$$",
+      "hours": "Ter a dom, 12h–15h e 20h–0h",
+      "openDays": [0, 2, 3, 4, 5, 6],
+      "note": "Fecha às segundas. Reserva recomendada.",
+      "sourceUrl": "https://turismo.buenosaires.gob.ar/es/gastronomico/la-brigada?page=7"
+    },
+    {
+      "id": "ba-el-desnivel",
+      "priceKind": "$",
+      "hours": "Ter a sáb, 12h–1h; dom, 12h–0h",
+      "openDays": [0, 2, 3, 4, 5, 6],
+      "note": "Fecha às segundas.",
+      "sourceUrl": "https://www.cronista.com/clase/gourmet/el-bodegon-de-buenos-aires-que-vende-el-mejor-choripan-y-es-la-joya-elegida-por-locales-y-turistas"
+    },
+    {
+      "id": "ba-ateneo-grand-splendid",
+      "priceKind": "gratis",
+      "hours": "Todos os dias (dom a partir das 12h)",
+      "note": "Entrar na livraria é grátis; a 'Experiencia Grand Splendid' no 3º andar é paga.",
+      "sourceUrl": "https://www.lanacion.com.ar/cultura/la-libreria-mas-linda-del-mundo-cumple-25-anos-el-ateneo-grand-splendid-inaugura-un-nuevo-espacio-nid01122025/"
+    },
+    {
+      "id": "ba-ciudad-cultural-konex",
+      "priceKind": "pago",
+      "hours": "La Bomba de Tiempo: segundas, portas 19h, show 20h",
+      "openDays": [1],
+      "note": "Só para maiores de 18. Fila grande: chegar cedo.",
+      "sourceUrl": "https://turismo.buenosaires.gob.ar/es/article/una-bomba-que-se-explota-cada-lunes"
+    },
+    {
+      "id": "ba-feria-mataderos",
+      "priceKind": "gratis",
+      "hours": "Domingos e feriados, 11h–18h",
+      "openDays": [0],
+      "note": "Suspensa em caso de chuva.",
+      "sourceUrl": "https://buenosaires.gob.ar/gcaba_historico/feria-de-mataderos-prueba"
+    },
+    {
+      "id": "ba-las-violetas",
+      "priceKind": "$$",
+      "hours": "Todos os dias, 6h–1h",
+      "note": "Fila no horário do lanche da tarde.",
+      "sourceUrl": "https://noticias.perfil.com/noticias/restaurante/larga-vida-al-ritual-del-te.phtml"
+    },
+    {
+      "id": "ba-bar-el-federal",
+      "priceKind": "$$",
+      "hours": "Todos os dias, 10h–23h30",
+      "sourceUrl": "https://tablejourney.com/argentina/buenos-aires/cafes/sunday/"
+    },
+    {
+      "id": "ba-casa-gardel",
+      "priceKind": "pago",
+      "hours": "Seg, qua a sex, 11h–19h; sáb, dom e feriados, 11h–20h",
+      "openDays": [0, 1, 3, 4, 5, 6],
+      "note": "Fecha às terças. O Pasaje Gardel, na rua, é livre.",
+      "sourceUrl": "https://buenosaires.gob.ar/gcaba_historico/cultura/museos/museocasacarlosgardel"
+    },
+    {
+      "id": "ba-murais-coghlan",
+      "priceKind": "gratis",
+      "hours": "Arte de rua, sempre visível",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-basilica-maria-auxiliadora",
+      "priceKind": "gratis",
+      "hours": null,
+      "note": "Igreja com entrada livre; horário de visita não confirmado.",
+      "sourceUrl": null
+    },
+    {
+      "id": "ba-parque-memoria",
+      "priceKind": "gratis",
+      "hours": "Seg a sex, 10h–18h; sáb, dom e feriados, 10h–19h",
+      "note": "A sala de exposições (PAyS) fecha mais cedo.",
+      "sourceUrl": "https://buenosaires.gob.ar/patrimonio-cultural/parque-de-la-memoria"
+    },
+    {
+      "id": "ba-reserva-costanera-sur",
+      "priceKind": "gratis",
+      "hours": "Ter a dom e feriados, 8h–19h (nov a mar)",
+      "openDays": [0, 2, 3, 4, 5, 6],
+      "note": "Fecha às segundas e em dias de mau tempo.",
+      "sourceUrl": "https://cityvoyagerhub.com/es/viajes-economicos/que-hacer-gratis-en-buenos-aires/"
+    }
+  ]
+}

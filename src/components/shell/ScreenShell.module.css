@@ -1,0 +1,60 @@
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  overflow: hidden;
+}
+
+/*
+  Todo o conteúdo rolável (e o rodapé de ações) vive dentro deste "sheet".
+  Visual shadcn (docs/ajustes-72-...md): plano, a divisória com o topo é a
+  borda inferior da AppBar. Fundo stone-100 (docs/ajustes-73-...md, item 1):
+  separa o miolo da AppBar e do menu (brancos) e destaca os cartões brancos.
+*/
+.sheet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* nunca rola pros lados (ajustes-96): o que passar da largura é cortado, carrossel rola por dentro */
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  padding: var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  /*
+    Espaço ENTRE seções/blocos da tela — --space-6 (24px, docs/ajustes-72-...md,
+    seção 3), maior que o espaço DENTRO de um bloco (6-16px, controlado por
+    cada componente). Margem lateral de 16px. Ver CLAUDE.md, "Espaçamento".
+  */
+  gap: var(--space-6);
+}
+
+/*
+  Filho do miolo nunca encolhe (ajustes-85): numa coluna flex de altura fixa, um cartão com
+  overflow: hidden (o Card do shadcn) encolhia até cortar o conteúdo — o resumo de Custos
+  ficava com 34px de altura e 262px de conteúdo. A rolagem é do miolo, não dos filhos.
+*/
+.content > * {
+  flex-shrink: 0;
+}
+
+.footer {
+  padding: var(--space-4);
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: var(--space-3);
+  border-top: 1px solid var(--card-border);
+}

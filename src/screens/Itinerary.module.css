@@ -1,0 +1,342 @@
+/*
+  Faixa presa no topo, como a do Tabs sticky (ajustes-85): fundo do miolo de ponta a ponta, -24px
+  porque o sticky conta a partir do padding do miolo. O pai (.viewPanel) envolve todo o conteúdo.
+  Desde o ajustes-103, compacta e com 8px entre as linhas: na Agenda, 3 linhas ("Sugestões |
+  Agenda" 44px · cidade + Lista | Mapa 40px · pílulas de dia 48px, ~164px com o respiro); nas
+  Sugestões, 2 ("Sugestões | Agenda" · cidade + Guia prático).
+*/
+.stickyBar {
+  position: sticky;
+  top: calc(-1 * var(--space-6));
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  background: var(--page);
+  transition: box-shadow 150ms ease-out;
+}
+
+/* sombra fina na borda de baixo só com o conteúdo passando por baixo (ajustes-103) */
+.stickyBarStuck {
+  box-shadow: 0 1px 0 var(--card-border), 0 2px 4px rgba(28, 25, 23, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stickyBar {
+    transition: none;
+  }
+}
+
+/* sentinela da sombra: 1px no topo do conteúdo, fora do fluxo (não entra no gap do .viewPanel) */
+.stickySentinel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* botão de 40px da faixa com alvo de toque de 44px (2px a mais em cima e embaixo, cabe no gap de 8px) */
+.hit44::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0;
+}
+
+/*
+  Guia prático na Agenda (ajustes-103): link discreto logo abaixo da faixa, 15px na cor de link
+  (--accent-dark, 9.67:1 no branco, ~8.9:1 no --page), alvo de 44px; rola com a página.
+*/
+.guideLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  min-height: var(--touch-target);
+  margin: calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.guideLink:hover {
+  text-decoration: underline;
+}
+
+/*
+  Aba Roteiro (Lista e Mapa): 16px entre a barra Lista/Mapa, as abas de destino,
+  as pílulas de data e o conteúdo (docs/ajustes-73-...md, item 3) — antes o
+  painel da Lista não tinha gap e o primeiro dia ficava colado nas pílulas.
+*/
+.viewPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dayList {
+  display: flex;
+  flex-direction: column;
+  /* 32px entre os cards dos dias (ajustes-97): o dia é o grupo maior da tela */
+  gap: var(--space-8);
+}
+
+.dayCard {
+  /* fundo, borda, raio, sombra e padding: Card do shadcn (docs/ajustes-74-...md) */
+  display: flex;
+  flex-direction: column;
+  /* cabeçalho → blocos → links: o mesmo 16px entre todos os blocos do cartão (ajustes-72) */
+  gap: var(--space-4);
+}
+
+.dayHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.dayTitle {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+/* subtítulo de cartão: 13px stone-600 (ajustes-72, seção 4) */
+.daySubtitle {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.timelineList {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.skipButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  padding: var(--space-1) var(--space-3);
+  min-height: var(--touch-target);
+  cursor: pointer;
+}
+
+/*
+  Faixa de ações da parada (ajustes-88): Foto e Gasto compactos (44px, secundário) e o ⋯ na
+  ponta direita. Em 375px cabem os três numa linha.
+*/
+/* Foto · Gasto · Alterar (ajustes-95): os três cabem lado a lado em 360px, sem quebrar linha */
+.stopAction.stopAction {
+  height: var(--touch-target);
+  padding: 0 var(--space-2);
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* "ARS 120.000 · ≈ R$ 409" — gasto lançado pela parada; leva ao lançamento em Custos. --text no branco 17.49:1 */
+.stopExpense {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.stopExpense:hover {
+  background: var(--bg-top);
+}
+
+.stopExpenseForm {
+  margin-top: var(--space-3);
+}
+
+/* parte Sugestões (ajustes-101): convidados, busca e seções — 24px entre blocos */
+.partPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* dia sem nada (ajustes-101): uma linha discreta, --muted 7.63:1 no branco */
+.freeDay {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* "A agenda de {cidade} ainda está vazia" (ajustes-101): o único estado vazio da Agenda */
+.emptyAgendaTitle {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* "Sugestões dos convidados · N" (ajustes-100): título de seção, 18px, ícone + texto */
+.guestTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Roteiro → Lista: dois blocos por dia, "Agenda do dia" e "Lugares pra visitar" (docs/ajustes-63) */
+.dayBlocks {
+  display: flex;
+  flex-direction: column;
+  /* 24px entre Agenda do dia / Lugares / Planos do grupo (ajustes-97) */
+  gap: var(--space-6);
+}
+
+/* rótulo do bloco → conteúdo: 8px */
+.dayBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* título de bloco do card do dia (ajustes-97): pequeno, caixa alta, --muted (7.63:1 no branco) */
+.blockLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* alfinete do lugar fixado no dia (ajustes-97), logo depois do nome — --muted, o nome diz o resto */
+.pinned {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  vertical-align: -2px;
+  color: var(--muted);
+}
+
+/*
+  fim da aba Roteiro: o botão flutuante, sempre visível desde o ajustes-99 (48px + 16px da borda +
+  16px de folga), não cobre o último item
+*/
+.fabSpace {
+  height: 80px;
+  flex-shrink: 0;
+}
+
+.agendaList {
+  display: flex;
+  flex-direction: column;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Parada sugerida/querida por convidado (ajustes-67) */
+.groupLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+
+
+/* evento na Agenda do dia (ajustes-101b): a mesma faixa [Foto] [Gasto] [Alterar] da parada */
+.eventActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/*
+  O dia numa sequência só (ajustes-104): Manhã / Tarde / Noite. A linha do dia corre num trilho de
+  32px à esquerda (ícone dos itens com hora, bolinha das paradas — AgendaRow e TimelineStop `rail`)
+  e atravessa os rótulos dos períodos, com o ícone do período sobre ela.
+*/
+.dayTimeline {
+  display: flex;
+  flex-direction: column;
+}
+
+/* rótulo no estilo do .blockLabel: pequeno, caixa alta, --muted (7.63:1 no branco) */
+.periodLabel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-2) 0;
+  font-size: 12px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.periodGroup:first-child .periodLabel {
+  padding-top: 0;
+}
+
+/* a linha passa pelo rótulo: do item de cima (ou do ícone, no 1º período) até o item de baixo */
+.periodLabel::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 0;
+  bottom: -4px;
+  width: 2px;
+  background: var(--card-border);
+}
+
+.periodGroup:first-child .periodLabel::before {
+  top: 50%;
+}
+
+/* ícone do período no trilho, com o fundo do cartão por cima da linha */
+.periodIcon {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  background: var(--card);
+  font-size: 16px;
+}

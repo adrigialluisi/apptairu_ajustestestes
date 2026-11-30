@@ -1,0 +1,185 @@
+/*
+  Tokens de identidade visual — visual shadcn com o bordô do Tairu (ver
+  docs/ajustes-72-virada-visual-shadcn.md, seção 2). Fundo branco, tons quentes
+  da escala stone do Tailwind, bordô só nos destaques. Sai o creme e o gradiente
+  pêssego→verde-azulado (só a Splash mantém o grafismo leve dela).
+
+  Os nomes antigos continuam existindo, apontando pros valores novos, pra que
+  as telas ainda não revisadas herdem o visual novo sem mudar código. O tema
+  do shadcn (src/index.css, @theme inline) lê destes mesmos tokens.
+
+  Contraste (WCAG 2.1 AA, fórmula de luminância relativa), conferido em 05/out/2026:
+  - --text (stone-900) 17.49:1 no branco, 16.03:1 no --bg-top (stone-100),
+    13.93:1 no --bg-low (stone-200, fundo dos avatares).
+  - --muted (stone-600) 7.63:1 no branco, 6.99:1 no stone-100, 6.08:1 no stone-200.
+  - --field-border (stone-500) é a borda funcional de campo: 4.8:1 no branco,
+    4.4:1 no stone-100 (mínimo de 3:1). Também é a cor do placeholder (4.8:1).
+  - --card-border (stone-200) é decorativa, nunca a única pista de um limite.
+  - --accent (bordô) 6.08:1 no branco e 5.58:1 no stone-100, como texto ou
+    anel de foco; branco sobre ele 6.08:1; branco sobre --accent-dark 9.67:1.
+  - --accent-soft (bordô 6%) só como fundo: --accent-dark sobre ele 8.62:1.
+  - --error 6.57:1 no branco, 6.03:1 no stone-100, 5.86:1 no --accent-soft.
+  - --success 6.29:1 no branco, 5.77:1 no stone-100 (sempre com ícone).
+*/
+
+:root {
+  /* fundos sutis (antes: o gradiente pêssego→verde-azulado) */
+  --bg-top: #f5f5f4; /* stone-100 — fundo sutil, trilho das abas, estado vazio */
+  --bg-mid: #e7e5e4; /* stone-200 */
+  --bg-low: #e7e5e4; /* stone-200 — fundo dos avatares */
+  --bg-bottom: #57534e; /* stone-600 — só em gráfico; branco sobre ele 7.63:1 */
+
+  /* marca / destaque */
+  --accent: #b23345;
+  --accent-dark: #7e2331; /* hover/pressed do bordô */
+  --accent-soft: #fbeff1; /* bordô 6% — chip selecionado, selo bordô, hover do botão secundário */
+
+  /* superfícies (docs/ajustes-73-...md, item 1): miolo da tela em stone-100;
+     AppBar, menu, cartões, campos, chips e botões em branco, destacados do fundo */
+  --page: #f5f5f4; /* = --bg-top; texto 16.03:1, --muted 6.99:1, --accent 5.58:1 */
+  --placeholder: #ece9e6; /* bloco sem foto — ícone stone-500 sobre ele 3.97:1 */
+  --border-strong: #d6d3d1; /* stone-300, linha de base das abas Android */
+  --card: #ffffff; /* era creme #fbf6ea */
+  --card-border: #e7e5e4; /* stone-200 — decorativo apenas */
+
+  /* texto */
+  --text: #1c1917; /* stone-900 */
+  --text-on-dark: #ffffff;
+  --muted: #57534e; /* stone-600 */
+
+  /* bordas funcionais / foco */
+  --field-border: #78716c; /* stone-500 */
+  --field-border-focus: var(--accent);
+  --focus-ring: var(--accent);
+
+  /* estado */
+  --error: #b42318;
+  --error-soft: #fef3f2; /* fundo do selo de alerta — --error sobre ele 6.05:1 */
+  --success: #2f6b4f; /* verde escuro — só usado com ícone, nunca sozinho */
+  --success-soft: #ecf6f0; /* fundo do selo de sucesso — --success sobre ele 5.70:1 */
+  /* atenção (ajustes-86): aviso que não bloqueia, ex.: data fora da viagem — 5.89:1 no branco, 5.40:1 no stone-100; sempre com ícone */
+  --warning: #8a5a1f;
+
+  /*
+    Cor de cada dia no mapa do Roteiro (docs/ajustes-80-...md): pino, linha da
+    rota e legenda. Número/ícone branco sobre a cor ≥ 5.89:1; a cor contra o
+    fundo claro dos tiles CARTO Voyager ≥ 5.14:1 (e ≥ 4.46:1 sobre parque).
+    Do 5º dia em diante as cores repetem — o número no pino e o rótulo da
+    legenda dizem o dia, a cor nunca está sozinha.
+  */
+  --map-day-1: var(--accent); /* bordô */
+  --map-day-2: #1d5b7a; /* azul — branco 7.42:1 */
+  --map-day-3: var(--success); /* verde — branco 6.29:1 */
+  --map-day-4: var(--warning); /* âmbar escuro — branco 5.89:1 */
+  --map-skipped: var(--field-border); /* stone-500, pino de lugar pulado — branco 4.8:1 */
+
+  /*
+    Cor fixa de cada membro (ajustes-94; quem fica com qual: src/utils/memberColors.ts). Você usa
+    o --accent. Texto branco sobre a cor ≥ 5.02:1 (tag "Marina" e avatar); a cor a 8% sobre o
+    branco (fundo do cartão escolhido por convidado) deixa --text ≥ 15.36:1 e --muted ≥ 6.70:1;
+    a cor como borda contra o branco ≥ 5.47:1. Fora do verde do --success e do âmbar do --warning.
+  */
+  --member-teal: #0f766e; /* Marina — branco 5.47:1 */
+  --member-indigo: #4f46e5; /* Rodrigo — branco 6.29:1 */
+  --member-sky: #0369a1; /* branco 5.93:1 */
+  --member-orange: #9a3412; /* branco 7.31:1 */
+  --member-violet: #6d28d9; /* branco 7.10:1 */
+
+  /*
+    Gráfico de Custos (docs/ajustes-74-...md): 6 categorias, tons da paleta
+    (bordô e stone) alternando escuro/claro na ordem das categorias, pra que
+    vizinhos na barra se diferenciem (≥ 3.03:1 entre vizinhos) — e uma linha
+    branca separa os segmentos. A legenda sempre traz ícone + nome + valor.
+  */
+  --chart-1: #b23345; /* transporte */
+  --chart-2: #d6d3d1; /* hospedagem */
+  --chart-3: #7e2331; /* alimentação */
+  --chart-4: #e7e5e4; /* passeios */
+  --chart-5: #57534e; /* compras */
+  --chart-6: #a8a29e; /* outros */
+
+  /* texto do selo neutro (stone-700 sobre stone-100: 9.42:1) */
+  --text-badge: #44403c;
+
+  /* tipografia */
+  --font-ios:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue',
+    sans-serif;
+  --font-android: 'Roboto', 'Segoe UI', sans-serif;
+
+  /*
+    Escala tipográfica (docs/ajustes-72-virada-visual-shadcn.md, seção 3):
+    pesos mais leves, como no shadcn — títulos 600, rótulos 500, corpo 400,
+    nada em 800. Nomes antigos mantidos (--font-weight-bold continua sendo
+    "o mais forte da escala", agora 600).
+  */
+  --text-2xl: 24px; /* título de tela */
+  --text-xl: 18px; /* título de seção */
+  --text-lg: 16px; /* título de cartão */
+  --text-base: 15px; /* corpo */
+  --text-sm: 13px; /* auxiliar, metadado, texto --muted */
+
+  --font-weight-bold: 600;
+  --font-weight-semibold: 600;
+  --font-weight-medium: 500;
+  --font-weight-regular: 400;
+
+  --line-height-tight: 1.25;
+  --line-height-normal: 1.4;
+
+  /*
+    Espaçamento (docs/ajustes-72-virada-visual-shadcn.md, seção 3) — nunca
+    usar valor solto fora desta escala:
+    - margem lateral da tela, padding de cartão, entre campos: --space-4 (16px)
+    - entre seções/blocos da tela: --space-6 (24px)
+    - entre itens de lista: --space-2 (8px) ou divisória
+    - rótulo → campo e campo → ajuda/erro: --space-label (6px)
+    A hierarquia continua: espaço ENTRE blocos visivelmente maior que DENTRO
+    de um bloco.
+  */
+  --space-label: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  /* Passo novo na escala — pra padding interno de card mais generoso que --space-4, sem pular direto pro --space-6 */
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /*
+    Raios (ajustes-72, seção 2): sem pílula gigante, parecidos nos dois
+    sistemas. Batem com a escala do shadcn no src/index.css (--radius 12px no
+    iOS / 8px no Android): campo e botão ≈ rounded-md, cartão ≈ rounded-xl.
+    Pílula total (999px) só em chip pequeno, selo e avatar.
+  */
+  --radius-ios-input: 10px;
+  --radius-ios-card: 16px;
+  --radius-ios-sheet: 16px;
+  --radius-android-input: 6px;
+  --radius-android-card: 12px;
+  --radius-android-sheet: 12px;
+
+  /* conteúdo com foto (hero card, cards de lugar) — igual ao cartão */
+  --radius-photo: 12px;
+
+  --touch-target: 44px;
+
+  /*
+    Folga padrão entre um ícone (seta, ×, chevron) e a borda de um
+    componente em pílula (select, chip, badge) — pra nenhum ícone ficar
+    "colado" na borda. Todo componente em pílula com ícone deve manter
+    pelo menos essa distância entre a TINTA do ícone e a borda externa.
+  */
+  --pill-icon-inset: var(--space-3);
+
+  /*
+    Sombras (ajustes-72, seção 2): cartão sem sombra, só borda. Sombra sutil
+    (equivalente ao shadow-sm do Tailwind) só no que flutua: aba ativa no iOS,
+    popover, toast, barra inferior.
+  */
+  --shadow-card: none;
+  --shadow-sheet: 0 -1px 3px rgba(28, 25, 23, 0.06);
+  --shadow-photo: none;
+  --shadow-float: 0 1px 3px rgba(28, 25, 23, 0.1), 0 1px 2px rgba(28, 25, 23, 0.06);
+}

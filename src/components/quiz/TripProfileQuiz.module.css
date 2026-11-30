@@ -1,0 +1,14 @@
+/* Dica, não validação — texto secundário, nunca vira alerta/erro. */
+.multiDestinationHint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: var(--line-height-normal);
+}
+
+/* Os dois textos de topo ficam juntos (mesmo grupo), separados do resto pelo gap de 32px do ScreenShell. */
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

@@ -1,0 +1,93 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.secondaryActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.textButton {
+  background: none;
+  border: none;
+  color: var(--accent-dark);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  min-height: var(--touch-target);
+  padding: 0 var(--space-2);
+}
+
+.removeButton {
+  color: var(--error);
+  margin-left: auto;
+}
+
+.removeOnly {
+  margin-left: 0;
+}
+
+/* valor ~60% | moeda ~40% (ver docs/ajustes-70-...md, 2.1) — o exemplo do valor cabe inteiro */
+.costRow {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Link dentro de um texto corrido: a área de toque cresce pra 44px de
+   altura com margem negativa, sem empurrar as linhas vizinhas. */
+.inlineLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-block: calc(var(--space-3) * -1);
+  vertical-align: middle;
+  padding: 0;
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Campo + texto auxiliar logo abaixo (8px), dentro do gap de 16px do .form */
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+  Data + hora (ajustes-86): lado a lado só quando os dois cabem. Desde o ajustes-109 o texto de
+  exemplo é "Digite a data" / "Digite o horário" (~115px a 16px) + o botão de 44px + 24px de
+  margem ≈ 12rem por campo; num celular (até ~400px de conteúdo) um fica embaixo do outro, sem
+  cortar o texto. Com a hora a 8rem, "Digite o horário" sairia cortado.
+*/
+.dateTimeRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}

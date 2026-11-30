@@ -1,0 +1,18 @@
+/* horários de check-in/out: mesma regra do .dateTimeRow (ajustes-109) — lado a lado só se couber "Digite o horário" */
+.timeRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: start;
+  gap: var(--space-3);
+}
+
+.hotelPreview {
+  background: var(--bg-top);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-3);
+}
+
+.removeOnly {
+  margin-left: 0;
+}

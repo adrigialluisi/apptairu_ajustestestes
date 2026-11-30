@@ -1,0 +1,30 @@
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.dates {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* destino sem item: só esta linha + "Adicionar …" (ajustes-85) */
+.empty {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--muted);
+}
