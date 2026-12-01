@@ -175,6 +175,15 @@ function otherCategory(item: OtherItem): ExpenseCategory {
   return item.type === 'seguro' ? 'outros' : 'passeios';
 }
 
+/**
+ * O lançamento entra no grupo "Viagem toda / outros lugares" de Custos: sem destino (ex.: o voo de
+ * volta depois do último dia, cujo destino o app calcula como null — ajustes-116) ou com um
+ * destino que não existe mais.
+ */
+export function isWholeTripEntry(entry: Pick<CostEntry, 'destinationId'>, destinationIds: ReadonlySet<string>): boolean {
+  return !entry.destinationId || !destinationIds.has(entry.destinationId);
+}
+
 export function buildCostEntries(trip: TripForCosts): CostEntry[] {
   const members = getMembers(trip);
   const entries: CostEntry[] = [];

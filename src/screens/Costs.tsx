@@ -16,7 +16,7 @@ import { SettlementPanel } from '../components/costs/SettlementPanel';
 import { useTrip } from '../context/TripContext';
 import { useSaveToast } from '../hooks/useSaveToast';
 import { getTripToday } from '../utils/tripToday';
-import { YOU, activeMembers, buildCostEntries, getMembers, type CostEntry } from '../utils/costs';
+import { YOU, activeMembers, buildCostEntries, getMembers, isWholeTripEntry, type CostEntry } from '../utils/costs';
 import { formatISOToDisplay } from '../utils/dateMask';
 import { focusCard } from '../utils/focusCard';
 import { useMarkSectionSeen } from '../hooks/useMarkSectionSeen';
@@ -119,7 +119,7 @@ export function Costs() {
       key: 'viagem',
       title: 'Viagem toda / outros lugares',
       dates: null as string | null,
-      items: listed.filter((e) => !e.destinationId || !destinationIds.has(e.destinationId)),
+      items: listed.filter((e) => isWholeTripEntry(e, destinationIds)),
     },
     ...trip.destinations.map((d) => ({
       key: d.id,

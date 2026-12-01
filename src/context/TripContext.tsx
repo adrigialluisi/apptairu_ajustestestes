@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { destinationForTransport, withTransportDestinations } from '../utils/transportDestination';
 import { MOCK_COMPANIONS, findMockCompanion } from '../data/mockCompanions';
 import type { Settlement } from '../utils/settlement';
 import {
@@ -117,8 +118,18 @@ export type TransportType = 'voo' | 'onibus' | 'trem' | 'carro-locado';
 
 interface TransportItemBase {
   id: string;
-  /** TripDestination.id — a qual trecho da viagem esse transporte pertence */
-  destinationId: string;
+  /**
+   * TripDestination.id do trecho, CALCULADO pelo app (ajustes-116, `destinationForTransport`): a
+   * pessoa não escolhe. null = viagem toda (ex.: voo de volta depois do último dia). Só agrupa o
+   * custo em Custos; agenda, conflitos, proximidade e simulação leem datas, aeroportos e texto.
+   */
+  destinationId: string | null;
+  /**
+   * Campos que o comprovante não trouxe, num trecho adicionado direto do card "Encontramos N
+   * trechos" (ajustes-116): o card mostra o selo do ajuste 108 e o formulário abre com as marcas.
+   * Some quando a pessoa edita e salva com tudo preenchido.
+   */
+  fileMissing?: { key: string; label: string }[];
   /** nunca exibido no card/resumo — só guardado pra Fase 4 (Custos) */
   costAmount: string;
   costCurrencyCode: string;
@@ -694,6 +705,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
     dia" em Memórias (docs/ajustes-75-fotos-por-atracao.md, 4). Num lugar só
     pra cobrir todos os caminhos de remoção.
   */
+  // destino do transporte calculado de novo quando os destinos (cidade ou datas) mudam (ajustes-116)
+  useEffect(() => {
+    setTransportItems((prev) => withTransportDestinations(prev, destinations));
+  }, [destinations]);
+
   useEffect(() => {
     const placeIds = new Set(selectedPlaces.map((s) => s.id));
     const eventIds = new Set(selectedEventIds);
@@ -988,8 +1004,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
         }),
       setDestinosSaved,
       setPerfilSaved,
-      saveTransportItem: (item) =>
+      // o destino é sempre do app, nunca da pessoa (ajustes-116)
+      saveTransportItem: (input) =>
         setTransportItems((prev) => {
+          const item = { ...input, destinationId: destinationForTransport(input, destinations) };
           const exists = prev.some((t) => t.id === item.id);
           return exists ? prev.map((t) => (t.id === item.id ? item : t)) : [...prev, item];
         }),

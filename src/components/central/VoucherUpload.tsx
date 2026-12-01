@@ -115,6 +115,8 @@ interface VoucherUploadProps {
   /** ajustes-108, ver ReadStatus */
   unread?: boolean;
   missingFields?: { id: string; label: string }[];
+  /** só o botão, em largura cheia, sem a frase ao lado (topo da aba Transporte, ajustes-116) */
+  fullWidthButton?: boolean;
 }
 
 export function VoucherUpload({
@@ -130,6 +132,7 @@ export function VoucherUpload({
   accept = 'application/pdf,image/*',
   unread,
   missingFields,
+  fullWidthButton = false,
 }: VoucherUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -148,7 +151,13 @@ export function VoucherUpload({
         className={styles.hiddenFileInput}
         onChange={handleChange}
       />
-      {!fileName && (
+      {!fileName && fullWidthButton && (
+        <Button variant="secondary" fullWidth disabled={reading} onClick={() => fileInputRef.current?.click()}>
+          <UploadIcon />
+          {buttonLabel}
+        </Button>
+      )}
+      {!fileName && !fullWidthButton && (
         <div className={styles.voucherUploadRow}>
           <span className={styles.voucherHint}>{hint}</span>
           <Button variant="secondary" disabled={reading} onClick={() => fileInputRef.current?.click()}>

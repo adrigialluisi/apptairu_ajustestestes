@@ -36,15 +36,19 @@ export function nonEmptyKeys(values: Record<string, string | null | undefined>):
  *
  * Campos que o arquivo não preencheu (ajustes-108): `expected` são as chaves que aquele tipo
  * de arquivo poderia preencher; o que sobrar fica em `missing`, que NÃO expira — só zera em
- * `reset()` ou numa leitura nova. O formulário marca o campo enquanto `miss(key)` e o valor
+ * `reset()` ou numa leitura nova (`initialMissing`: marcas já guardadas no item, ajustes-116).
+ * O formulário marca o campo enquanto `miss(key)` e o valor
  * está vazio (`pending`). Leitura que não preencheu nada: `unread`, e todos os `expected` faltam.
  */
-export function useAutofill() {
+export function useAutofill(initialMissing?: readonly string[]) {
   const [reading, setReading] = useState(false);
   const [filled, setFilled] = useState(false);
   const [unread, setUnread] = useState(false);
   const [highlighted, setHighlighted] = useState<ReadonlySet<string>>(EMPTY);
-  const [missing, setMissing] = useState<ReadonlySet<string>>(EMPTY);
+  // trecho salvo de um comprovante com vários (ajustes-116) volta ao formulário com as marcas
+  const [missing, setMissing] = useState<ReadonlySet<string>>(() =>
+    initialMissing && initialMissing.length > 0 ? new Set(initialMissing) : EMPTY,
+  );
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   function clearTimers() {

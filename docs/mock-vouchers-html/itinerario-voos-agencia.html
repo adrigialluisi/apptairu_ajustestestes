@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Itinerário de voos (exemplo)</title>
+<!--
+  Fonte do public/mock-vouchers/itinerario-voos-agencia.pdf (ajustes-116). Mesmo visual dos vouchers de
+  exemplo (Arial/Liberation Sans, bordô, faixa cinza). Os 4 voos são os que já existem em
+  src/data/mockVouchers.ts — nenhum voo novo. Gerar com o Chromium:
+  chrome --headless --no-pdf-header-footer --print-to-pdf=itinerario-voos-agencia.pdf itinerario-voos-agencia.html
+-->
+<style>
+  @page { size: 600pt 1000pt; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, "Liberation Sans", Helvetica, sans-serif; color: #1c1c1c; }
+  .page { padding: 30pt 63pt 24pt; }
+  header { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2.5pt solid #7a2530; padding-bottom: 18pt; }
+  h1 { margin: 0; font-size: 19pt; white-space: nowrap; color: #7a2530; }
+  .kind { font-size: 8.5pt; font-weight: bold; letter-spacing: 1pt; color: #6b6b6b; text-transform: uppercase; text-align: right; white-space: nowrap; }
+  .summary { display: flex; justify-content: space-between; margin-top: 18pt; background: #f4f4f3; border: 1pt solid #e2e2e0; border-radius: 6pt; padding: 13pt 14pt; }
+  .label { font-size: 8pt; letter-spacing: 0.8pt; color: #6b6b6b; text-transform: uppercase; }
+  .value { font-size: 12pt; font-weight: bold; letter-spacing: 0.6pt; margin-top: 4pt; }
+  .leg { margin-top: 18pt; }
+  .legTitle { font-size: 8pt; font-weight: bold; letter-spacing: 1pt; color: #7a2530; text-transform: uppercase; }
+  .route { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10pt; margin-top: 10pt; align-items: center; }
+  .city { font-size: 15.5pt; font-weight: bold; }
+  .airport { font-size: 9.5pt; color: #6b6b6b; margin-top: 2pt; }
+  .to { position: relative; padding-left: 18pt; }
+  .to::before { content: "✈"; position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: #7a2530; font-size: 11pt; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10pt; row-gap: 10pt; margin-top: 14pt; }
+  .facts .value { font-size: 11pt; letter-spacing: 0; }
+  hr { border: 0; border-top: 1pt solid #e2e2e0; margin: 16pt 0 0; }
+  footer { margin-top: 10pt; font-size: 7.5pt; line-height: 1.7; color: #8d8d8d; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Agência de viagens (exemplo)</h1>
+    <div class="kind">Itinerário de voos</div>
+  </header>
+
+  <div class="summary">
+    <div><div class="label">Passageiro</div><div class="value">PARTICIPANTE DO TESTE</div></div>
+    <div><div class="label">Trechos</div><div class="value">4 voos</div></div>
+    <div><div class="label">Período</div><div class="value">19/11 a 27/11/2026</div></div>
+  </div>
+
+  <section class="leg">
+    <div class="legTitle">Trecho 1 de 4 · LATAM Airlines · LA 4550</div>
+    <div class="route">
+      <div><div class="city">Buenos Aires</div><div class="airport">Aeroporto Internacional Ministro Pistarini (EZE)</div></div>
+      <div class="to"><div class="city">Santiago</div><div class="airport">Aeroporto Internacional Arturo Merino Benítez (SCL)</div></div>
+    </div>
+    <div class="facts">
+      <div><div class="label">Data</div><div class="value">19/11/2026</div></div>
+      <div><div class="label">Localizador</div><div class="value">EEPMS7</div></div>
+      <div><div class="label">Horário de partida</div><div class="value">14:00</div></div>
+      <div><div class="label">Horário de chegada</div><div class="value">16:20</div></div>
+    </div>
+  </section>
+
+  <section class="leg">
+    <div class="legTitle">Trecho 2 de 4 · LATAM Airlines · LA 250</div>
+    <div class="route">
+      <div><div class="city">Santiago</div><div class="airport">Aeroporto Internacional Arturo Merino Benítez (SCL)</div></div>
+      <div class="to"><div class="city">Calama</div><div class="airport">Aeroporto El Loa (CJC)</div></div>
+    </div>
+    <div class="facts">
+      <div><div class="label">Data</div><div class="value">23/11/2026</div></div>
+      <div><div class="label">Localizador</div><div class="value">ZBWG7P</div></div>
+      <div><div class="label">Horário de partida</div><div class="value">08:00</div></div>
+      <div><div class="label">Horário de chegada</div><div class="value">09:45</div></div>
+    </div>
+  </section>
+
+  <section class="leg">
+    <div class="legTitle">Trecho 3 de 4 · LATAM Airlines · LA 341</div>
+    <div class="route">
+      <div><div class="city">Calama</div><div class="airport">Aeroporto El Loa (CJC)</div></div>
+      <div class="to"><div class="city">Santiago</div><div class="airport">Aeroporto Internacional Arturo Merino Benítez (SCL)</div></div>
+    </div>
+    <div class="facts">
+      <div><div class="label">Data</div><div class="value">27/11/2026</div></div>
+      <div><div class="label">Localizador</div><div class="value">QXRT4M</div></div>
+      <div><div class="label">Horário de partida</div><div class="value">12:30</div></div>
+      <div><div class="label">Horário de chegada</div><div class="value">14:25</div></div>
+    </div>
+  </section>
+
+  <section class="leg">
+    <div class="legTitle">Trecho 4 de 4 · LATAM Airlines · LA 8070</div>
+    <div class="route">
+      <div><div class="city">Santiago</div><div class="airport">Aeroporto Internacional Arturo Merino Benítez (SCL)</div></div>
+      <div class="to"><div class="city">São Paulo</div><div class="airport">Aeroporto Internacional de Guarulhos (GRU)</div></div>
+    </div>
+    <div class="facts">
+      <div><div class="label">Data</div><div class="value">27/11/2026</div></div>
+      <div><div class="label">Localizador</div><div class="value">QXRT4M</div></div>
+      <div><div class="label">Horário de partida</div><div class="value">16:30</div></div>
+      <div><div class="label">Horário de chegada</div><div class="value">21:40</div></div>
+    </div>
+  </section>
+
+  <div class="facts" style="margin-top:18pt">
+    <div><div class="label">Classe (todos os trechos)</div><div class="value">Econômica</div></div>
+    <div><div class="label">Bagagem (todos os trechos)</div><div class="value">1 despachada + 1 de mão</div></div>
+  </div>
+
+  <hr>
+  <footer>Documento de exemplo gerado para teste de usabilidade do protótipo Tairu — não é uma reserva real e não deve ser usado para embarque.</footer>
+</div>
+</body>
+</html>

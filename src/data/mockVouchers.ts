@@ -15,9 +15,9 @@ function airport(iata: string): string {
      em PDF ou na imagem .jpg do kit — ajustes-96) → os dados daquele arquivo;
   2. qualquer outro arquivo → preenchimento pelo CONTEXTO (destino, tipo). É o caso do teste no
      celular (ajustes-96): a imagem do kit chega pela galeria com outro nome (IMG_1234.jpg) e
-     comprimida pelo WhatsApp — no Transporte de Buenos Aires vira o voo LA 4550, na Hospedagem de
-     Buenos Aires o Magnolia, nos outros destinos o voucher de exemplo da cidade. Nunca deixa de
-     preencher.
+     comprimida pelo WhatsApp — no Transporte, o voucher de exemplo do 1º destino da viagem
+     (ajustes-116); na Hospedagem de Buenos Aires o Magnolia, nos outros destinos o voucher de
+     exemplo da cidade. Nunca deixa de preencher.
   `source` só serve pro código/moderador — a tela mostra a mesma mensagem nos dois casos.
 */
 export type ReadSource = 'reconhecido' | 'exemplo';
@@ -94,7 +94,7 @@ export const MOCK_TRANSPORT_VOUCHERS: Record<string, MockVoucherFields> = {
     seat: 'Vagão 2 · assento livre',
     bookingCode: 'TDC-48217',
   },
-  // voo de volta (ajustes-92): 2 trechos no mesmo voucher — aqui o 1º; o 2º em MOCK_TRANSPORT_EXTRA_LEGS
+  // voo de volta (ajustes-92): 2 trechos no mesmo voucher — o 2º está em MOCK_TRANSPORT_LEGS, abaixo
   'voucher-voo-volta-calama-saopaulo.pdf': {
     type: 'voo',
     company: 'LATAM Airlines',
@@ -112,25 +112,33 @@ export const MOCK_TRANSPORT_VOUCHERS: Record<string, MockVoucherFields> = {
 /** a imagem do kit (ajustes-96) vale o mesmo que o PDF de mesmo nome */
 MOCK_TRANSPORT_VOUCHERS['voucher-voo-buenosaires-santiago.jpg'] = MOCK_TRANSPORT_VOUCHERS['voucher-voo-buenosaires-santiago.pdf'];
 
+/** 2º trecho do voo de volta (Santiago → São Paulo), o mesmo localizador do 1º */
+const LEG_SCL_GRU: MockVoucherFields = {
+  type: 'voo',
+  company: 'LATAM Airlines',
+  flightNumber: 'LA 8070',
+  origin: airport('SCL'),
+  destination: airport('GRU'),
+  departureAt: '27/11/2026 16:30',
+  arrivalAt: '27/11/2026 21:40',
+  locator: 'QXRT4M',
+  travelClass: 'Econômica',
+  baggage: '1 despachada + 1 de mão',
+};
+
 /**
- * Trechos a mais de um voucher com conexão (ajustes-92). O formulário de voo guarda um voo só, então
- * o voucher preenche o 1º trecho e os outros entram como voos separados quando a pessoa salva —
- * sem inventar um tipo de transporte novo.
+ * Comprovantes com mais de um trecho (ajustes-92, generalizado no ajustes-116): a lista inteira, o
+ * 1º incluído. Com 2 ou mais, a aba Transporte mostra "Encontramos N trechos neste arquivo" e cada
+ * trecho marcado vira um item próprio. O itinerário da agência junta os 4 voos que já existem nos
+ * vouchers de exemplo — nenhum voo novo.
  */
-export const MOCK_TRANSPORT_EXTRA_LEGS: Record<string, MockVoucherFields[]> = {
-  'voucher-voo-volta-calama-saopaulo.pdf': [
-    {
-      type: 'voo',
-      company: 'LATAM Airlines',
-      flightNumber: 'LA 8070',
-      origin: airport('SCL'),
-      destination: airport('GRU'),
-      departureAt: '27/11/2026 16:30',
-      arrivalAt: '27/11/2026 21:40',
-      locator: 'QXRT4M',
-      travelClass: 'Econômica',
-      baggage: '1 despachada + 1 de mão',
-    },
+const MOCK_TRANSPORT_LEGS: Record<string, MockVoucherFields[]> = {
+  'voucher-voo-volta-calama-saopaulo.pdf': [MOCK_TRANSPORT_VOUCHERS['voucher-voo-volta-calama-saopaulo.pdf'], LEG_SCL_GRU],
+  'itinerario-voos-agencia.pdf': [
+    MOCK_TRANSPORT_VOUCHERS['voucher-voo-buenosaires-santiago.pdf'],
+    MOCK_TRANSPORT_VOUCHERS['voucher-voo-santiago-calama.pdf'],
+    MOCK_TRANSPORT_VOUCHERS['voucher-voo-volta-calama-saopaulo.pdf'],
+    LEG_SCL_GRU,
   ],
 };
 
@@ -145,29 +153,40 @@ function isoToDisplay(iso: string | null | undefined): string {
   return iso ? formatISOToDisplay(iso) : '';
 }
 
+/**
+ * Trechos de um comprovante de transporte (ajustes-116: era `fields` + `extraLegs`). Sem cidade
+ * escolhida (a aba virou lista única), arquivo de nome desconhecido usa o voucher de exemplo do
+ * PRIMEIRO destino da viagem, pela data; sem destino, o voo de exemplo genérico.
+ */
 export function readTransportFile(
   file: Pick<File, 'name'>,
-  destination: TripDestination | undefined,
-): ReadResult<MockVoucherFields> & { extraLegs?: MockVoucherFields[] } {
-  const known = MOCK_TRANSPORT_VOUCHERS[file.name.toLowerCase()];
-  if (known) return { fields: known, source: 'reconhecido', extraLegs: MOCK_TRANSPORT_EXTRA_LEGS[file.name.toLowerCase()] };
-  const byCity = destination && TRANSPORT_EXAMPLE_BY_CITY[destination.cityId];
-  if (byCity) return { fields: MOCK_TRANSPORT_VOUCHERS[byCity], source: 'exemplo' };
-  const day = isoToDisplay(destination?.dateStart);
+  destinations: TripDestination[],
+): { legs: MockVoucherFields[]; source: ReadSource } {
+  const name = file.name.toLowerCase();
+  const multi = MOCK_TRANSPORT_LEGS[name];
+  if (multi) return { legs: multi, source: 'reconhecido' };
+  const known = MOCK_TRANSPORT_VOUCHERS[name];
+  if (known) return { legs: [known], source: 'reconhecido' };
+  const first = [...destinations].sort((a, b) => (a.dateStart ?? '9999').localeCompare(b.dateStart ?? '9999'))[0];
+  const byCity = first && TRANSPORT_EXAMPLE_BY_CITY[first.cityId];
+  if (byCity) return { legs: [MOCK_TRANSPORT_VOUCHERS[byCity]], source: 'exemplo' };
+  const day = isoToDisplay(first?.dateStart);
   return {
-    fields: {
-      type: 'voo',
-      company: 'Companhia aérea (exemplo)',
-      flightNumber: 'EX-0000',
-      origin: 'Origem (exemplo)',
-      destination: destination?.city ?? 'Destino (exemplo)',
-      departureAt: day ? `${day} 10:00` : '',
-      arrivalAt: day ? `${day} 12:00` : '',
-      // localizador fica vazio: um código de exemplo pareceria de verdade
-      locator: '',
-      travelClass: 'Econômica',
-      baggage: '1 de mão',
-    },
+    legs: [
+      {
+        type: 'voo',
+        company: 'Companhia aérea (exemplo)',
+        flightNumber: 'EX-0000',
+        origin: 'Origem (exemplo)',
+        destination: first?.city ?? 'Destino (exemplo)',
+        departureAt: day ? `${day} 10:00` : '',
+        arrivalAt: day ? `${day} 12:00` : '',
+        // localizador fica vazio: um código de exemplo pareceria de verdade
+        locator: '',
+        travelClass: 'Econômica',
+        baggage: '1 de mão',
+      },
+    ],
     source: 'exemplo',
   };
 }

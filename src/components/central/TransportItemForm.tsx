@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { OptionChipGroup, type ChipOption } from '../quiz/OptionChipGroup';
 import { Button } from '../shell/Button';
 import { TextField } from '../inputs/TextField';
@@ -8,6 +8,7 @@ import { DateField, type TripDateRange } from '../inputs/DateField';
 import { TimeField } from '../inputs/TimeField';
 import { VoucherUpload } from './VoucherUpload';
 import { readTransportFile, type MockVoucherFields } from '../../data/mockVouchers';
+import { TRANSPORT_FILE_FIELDS, transportFieldValues } from '../../utils/transportFields';
 import { useTrip } from '../../context/TripContext';
 import { nonEmptyKeys, useAutofill, type AutofillField } from '../../hooks/useAutofill';
 import { MISSING_COST_TEXT, MissingHint } from '../inputs/MissingHint';
@@ -18,9 +19,17 @@ import type { TransportItem, TransportType } from '../../context/TripContext';
 import styles from './TransportItemForm.module.css';
 
 interface TransportItemFormProps {
-  destinationId: string;
   /** null = criando um novo item; preenchido = editando um item existente */
   initialItem: TransportItem | null;
+  /** item novo: o tipo do chip tocado na lista (ajustes-116); dá pra trocar no formulário */
+  initialType?: TransportType;
+  /** item novo aberto por um comprovante de 1 trecho enviado no topo da aba (ajustes-116): lê ao abrir */
+  initialFile?: File;
+  /**
+   * item novo: comprovante com 2 ou mais trechos enviado aqui dentro (ajustes-116) — a lista fecha
+   * o formulário e mostra "Encontramos N trechos". Editando, o comprovante só reescreve este item.
+   */
+  onManyLegs?: (file: File) => void;
   onSave: (item: TransportItem) => void;
   /** fecha sem salvar (ajustes-86, substitui a decisão do ajuste 56): item novo não é criado; edição volta ao cartão */
   onCancel: () => void;
@@ -28,11 +37,12 @@ interface TransportItemFormProps {
   onRemove?: () => void;
 }
 
-const TYPE_OPTIONS: ChipOption<TransportType>[] = [
+/** a mesma ordem e os mesmos rótulos dos chips da lista (ajustes-116) */
+export const TRANSPORT_TYPE_OPTIONS: ChipOption<TransportType>[] = [
   { value: 'voo', label: 'Voo', icon: transportTypeIcon('voo') },
-  { value: 'onibus', label: 'Ônibus', icon: transportTypeIcon('onibus') },
   { value: 'trem', label: 'Trem', icon: transportTypeIcon('trem') },
-  { value: 'carro-locado', label: 'Carro locado', icon: transportTypeIcon('carro-locado') },
+  { value: 'onibus', label: 'Ônibus', icon: transportTypeIcon('onibus') },
+  { value: 'carro-locado', label: 'Carro alugado', icon: transportTypeIcon('carro-locado') },
 ];
 
 interface DateTimeRowProps {
@@ -77,8 +87,10 @@ function DateTimeRow({ id, dateLabel, timeLabel = 'Hora', value, onChange, highl
 }
 
 export function TransportItemForm({
-  destinationId,
   initialItem,
+  initialType,
+  initialFile,
+  onManyLegs,
   onSave,
   onCancel,
   onRemove,
@@ -92,7 +104,7 @@ export function TransportItemForm({
   const train = initialItem && initialItem.type === 'trem' ? initialItem : null;
   const carRental = initialItem && initialItem.type === 'carro-locado' ? initialItem : null;
 
-  const [type, setType] = useState<TransportType | null>(initialItem?.type ?? 'voo');
+  const [type, setType] = useState<TransportType | null>(initialItem?.type ?? initialType ?? 'voo');
   const [company, setCompany] = useState(initialItem?.company ?? '');
   const flight = initialItem && initialItem.type === 'voo' ? initialItem : null;
   const [flightNumber, setFlightNumber] = useState(flight?.flightNumber ?? '');
@@ -125,92 +137,70 @@ export function TransportItemForm({
   // padrão em real (ajustes-101e; era a moeda do destino, ajustes-98), editável pelo select
   const [costCurrencyCode, setCostCurrencyCode] = useState(initialItem?.costCurrencyCode ?? 'BRL');
   const [voucherFileName, setVoucherFileName] = useState<string | null>(initialItem?.voucherFileName ?? null);
-  const af = useAutofill();
+  // trecho salvo de um comprovante com vários (ajustes-116): abre com as marcas do que faltou
+  const af = useAutofill(initialItem?.fileMissing?.map((f) => f.key));
   const tripRange = { startISO: getTripStartISO(trip.destinations), endISO: getTripEndISO(trip.destinations) };
-  const destinationEntry = trip.destinations.find((d) => d.id === destinationId);
+  // sugestão de aeroportos sem digitar: a cidade do item (calculada pelo app) ou a 1ª da viagem
+  const destinationEntry =
+    trip.destinations.find((d) => d.id === initialItem?.destinationId) ??
+    [...trip.destinations].sort((a, b) => (a.dateStart ?? '9999').localeCompare(b.dateStart ?? '9999'))[0];
 
-  // voucher com conexão (ajustes-92): os trechos depois do 1º entram como voos separados ao salvar
-  const [extraLegs, setExtraLegs] = useState<MockVoucherFields[]>([]);
-
-  /** leitura simulada (ajustes-84): arquivo de exemplo conhecido ou o voucher de exemplo do destino — sempre preenche */
+  /** leitura simulada (ajustes-84): arquivo de exemplo conhecido ou o voucher de exemplo da viagem — sempre preenche */
   function handleVoucherFile(file: File) {
+    const { legs } = readTransportFile(file, trip.destinations);
+    // item novo e comprovante com vários trechos (ajustes-116): quem confirma os trechos é a lista
+    if (!initialItem && legs.length > 1 && onManyLegs) {
+      onManyLegs(file);
+      return;
+    }
+    // editando, ou 1 trecho: o 1º trecho preenche este item
+    const fields = legs[0];
     setVoucherFileName(file.name);
-    const { fields, extraLegs: legs } = readTransportFile(
-      file,
-      trip.destinations.find((d) => d.id === destinationId),
-    );
     af.read(
-      () => {
-        // editando um item que já existe, o voucher só reescreve esse item
-        setExtraLegs(initialItem ? [] : (legs ?? []));
-        return applyVoucher(fields);
-      },
-      fieldsFor(fields.type).map((f) => f.key),
+      () => applyVoucher(fields),
+      TRANSPORT_FILE_FIELDS[fields.type].map((f) => f.key),
     );
   }
+
+  // comprovante de 1 trecho enviado no topo da aba: o formulário abre já lendo (ajustes-116)
+  useEffect(() => {
+    if (initialFile) handleVoucherFile(initialFile);
+    // só ao abrir (no StrictMode roda 2 vezes; a 2ª leitura recomeça a 1ª, sem efeito visível)
+  }, []);
 
   /**
    * Campos que o voucher de cada tipo poderia preencher, na ordem da tela (ajustes-108) — o que
    * vier vazio fica marcado e entra no "Faltou: …". O voucher nunca traz o custo.
    */
   function fieldsFor(t: TransportType | null): AutofillField[] {
-    const f = (key: string, label: string, value: string, idSuffix = key): AutofillField => ({
-      key,
-      label,
-      value,
-      id: `${baseId}-${idSuffix}`,
-    });
-    const cost = f('cost-amount', 'Custo', costAmount);
-    if (t === 'voo') {
-      return [
-        f('company', 'Companhia aérea', company),
-        f('flight-number', 'Número do voo', flightNumber),
-        f('origin', 'Origem', origin),
-        f('destination', 'Destino', destination),
-        f('departure', 'Partida', departureAt, 'departure-date'),
-        f('arrival', 'Chegada', arrivalAt, 'arrival-date'),
-        f('locator', 'Localizador', locator),
-        f('flight-class', 'Classe', flightClass),
-        f('baggage', 'Bagagem', baggage),
-        cost,
-      ];
-    }
-    if (t === 'onibus') {
-      return [
-        f('company', 'Empresa', company),
-        f('origin', 'Origem', origin),
-        f('destination', 'Destino', destination),
-        f('departure', 'Saída', departureAt, 'departure-date'),
-        f('arrival', 'Chegada', arrivalAt, 'arrival-date'),
-        cost,
-      ];
-    }
-    if (t === 'trem') {
-      return [
-        f('company', 'Operadora', company),
-        f('train-number', 'Número do trem', trainNumber),
-        f('origin', 'Embarque', origin),
-        f('destination', 'Desembarque', destination),
-        f('departure', 'Partida', departureAt, 'departure-date'),
-        f('arrival', 'Chegada', arrivalAt, 'arrival-date'),
-        f('travel-class', 'Classe', travelClass),
-        f('seat', 'Vagão e assento', seat),
-        f('booking-code', 'Código da reserva', bookingCode),
-        cost,
-      ];
-    }
-    if (t === 'carro-locado') {
-      return [
-        f('company', 'Locadora', company),
-        f('vehicle-category', 'Categoria do veículo', vehicleCategory),
-        f('pickup-location', 'Local de retirada', pickupLocation),
-        f('pickup-at', 'Retirada', pickupAt, 'pickup-at-date'),
-        f('dropoff-location', 'Local de devolução', dropoffLocation),
-        f('dropoff-at', 'Devolução', dropoffAt, 'dropoff-at-date'),
-        cost,
-      ];
-    }
-    return [];
+    if (!t) return [];
+    const values: Record<string, string> = {
+      company,
+      'flight-number': flightNumber,
+      origin,
+      destination,
+      departure: departureAt,
+      arrival: arrivalAt,
+      locator,
+      'flight-class': flightClass,
+      baggage,
+      'train-number': trainNumber,
+      'travel-class': travelClass,
+      seat,
+      'booking-code': bookingCode,
+      'vehicle-category': vehicleCategory,
+      'pickup-location': pickupLocation,
+      'pickup-at': pickupAt,
+      'dropoff-location': dropoffLocation,
+      'dropoff-at': dropoffAt,
+      'cost-amount': costAmount,
+    };
+    return TRANSPORT_FILE_FIELDS[t].map((f) => ({
+      key: f.key,
+      label: f.label,
+      value: values[f.key],
+      id: `${baseId}-${f.idSuffix ?? f.key}`,
+    }));
   }
 
   const missingFields = af.pending(fieldsFor(type));
@@ -218,7 +208,7 @@ export function TransportItemForm({
   const ms = (key: string) => missingKeys.has(key);
 
   /** preenche os campos e devolve as chaves (sufixo do id) que mudaram, pro destaque */
-  function applyVoucher(match: ReturnType<typeof readTransportFile>['fields']): string[] {
+  function applyVoucher(match: MockVoucherFields): string[] {
     setType(match.type);
     setCompany(match.company);
     if (match.type === 'voo') {
@@ -230,29 +220,11 @@ export function TransportItemForm({
       setLocator(match.locator);
       setFlightClass(match.travelClass);
       setBaggage(match.baggage);
-      return nonEmptyKeys({
-        company: match.company,
-        'flight-number': match.flightNumber,
-        origin: match.origin,
-        destination: match.destination,
-        departure: match.departureAt,
-        arrival: match.arrivalAt,
-        locator: match.locator,
-        'flight-class': match.travelClass,
-        baggage: match.baggage,
-      });
     } else if (match.type === 'onibus') {
       setOrigin(match.origin);
       setDestination(match.destination);
       setDepartureAt(match.departureAt);
       setArrivalAt(match.arrivalAt);
-      return nonEmptyKeys({
-        company: match.company,
-        origin: match.origin,
-        destination: match.destination,
-        departure: match.departureAt,
-        arrival: match.arrivalAt,
-      });
     } else if (match.type === 'trem') {
       setTrainNumber(match.trainNumber);
       setOrigin(match.origin);
@@ -262,58 +234,35 @@ export function TransportItemForm({
       setTravelClass(match.travelClass);
       setSeat(match.seat);
       setBookingCode(match.bookingCode);
-      return nonEmptyKeys({
-        company: match.company,
-        'train-number': match.trainNumber,
-        origin: match.origin,
-        destination: match.destination,
-        departure: match.departureAt,
-        arrival: match.arrivalAt,
-        'travel-class': match.travelClass,
-        seat: match.seat,
-        'booking-code': match.bookingCode,
-      });
     } else {
       setVehicleCategory(match.vehicleCategory);
       setPickupLocation(match.pickupLocation);
       setPickupAt(match.pickupAt);
       setDropoffLocation(match.dropoffLocation);
       setDropoffAt(match.dropoffAt);
-      return nonEmptyKeys({
-        company: match.company,
-        'vehicle-category': match.vehicleCategory,
-        'pickup-location': match.pickupLocation,
-        'pickup-at': match.pickupAt,
-        'dropoff-location': match.dropoffLocation,
-        'dropoff-at': match.dropoffAt,
-      });
     }
+    return nonEmptyKeys(transportFieldValues(match));
   }
 
   function handleRemoveVoucher() {
     setVoucherFileName(null);
-    setExtraLegs([]);
     af.reset();
-  }
-
-  /** os outros trechos do voucher, cada um como um voo da Central no mesmo destino */
-  function saveExtraLegs() {
-    for (const leg of extraLegs) {
-      trip.saveTransportItem({
-        ...leg,
-        id: `${leg.type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        destinationId,
-        costAmount: '',
-        costCurrencyCode,
-        voucherFileName,
-      });
-    }
   }
 
   function handleSave() {
     if (!type) return;
     const id = initialItem?.id ?? `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const base = { id, destinationId, costAmount, costCurrencyCode, voucherFileName };
+    // o destino é calculado pelo TripContext ao salvar (ajustes-116); o que o arquivo não trouxe
+    // e continua vazio segue marcado no card
+    const stillMissing = af.pending(fieldsFor(type)).map((f) => ({ key: f.key, label: f.label }));
+    const base = {
+      id,
+      destinationId: initialItem?.destinationId ?? null,
+      fileMissing: stillMissing.length > 0 ? stillMissing : undefined,
+      costAmount,
+      costCurrencyCode,
+      voucherFileName,
+    };
 
     if (type === 'voo') {
       onSave({
@@ -329,8 +278,6 @@ export function TransportItemForm({
         travelClass: flightClass,
         baggage,
       });
-      // depois do 1º trecho, pra os voos ficarem na ordem do voucher
-      saveExtraLegs();
     } else if (type === 'onibus') {
       onSave({ ...base, type, company, origin, destination, departureAt, arrivalAt });
     } else if (type === 'trem') {
@@ -362,23 +309,15 @@ export function TransportItemForm({
         missingFields={missingFields}
         onFileSelected={handleVoucherFile}
         onRemove={handleRemoveVoucher}
+        hint="Tem o comprovante? Envie pra preencher os campos."
+        buttonLabel="Enviar comprovante"
+        fileNoun="comprovante"
       />
-      {extraLegs.length > 0 && !af.reading && (
-        <p className="m-0 text-(length:--text-sm) text-foreground" role="status">
-          {extraLegs.length === 1 ? 'Esse voucher tem mais 1 voo' : `Esse voucher tem mais ${extraLegs.length} voos`}
-          {extraLegs.map((leg) =>
-            leg.type === 'voo'
-              ? ` (${leg.flightNumber} · ${leg.departureAt.slice(0, 5)} ${leg.departureAt.slice(11)})`
-              : '',
-          )}
-          . Ele entra como outro voo quando você salvar.
-        </p>
-      )}
 
       {/* campos desabilitados enquanto "lê" o arquivo (ajustes-84); display: contents mantém o gap do formulário */}
       <fieldset disabled={af.reading} className="contents">
 
-      <OptionChipGroup legend="Tipo de transporte" options={TYPE_OPTIONS} value={type} onChange={setType} />
+      <OptionChipGroup legend="Tipo de transporte" options={TRANSPORT_TYPE_OPTIONS} value={type} onChange={setType} />
 
       {type === 'voo' && (
         <>

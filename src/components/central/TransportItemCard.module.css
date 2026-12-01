@@ -38,6 +38,12 @@
   padding: 0 var(--space-2);
 }
 
+.company {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text);
+}
+
 .detailRows {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,45 @@
-.groups {
+/* aba Transporte em lista única (ajustes-116): 24px entre os blocos, 8px entre os cards do mesmo dia */
+.section {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.manual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.empty {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* "qua, 19/11" acima dos cards do dia: --muted 7.63:1 no branco, 6.99:1 no stone-100 */
+.dayLabel {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }

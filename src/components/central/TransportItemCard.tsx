@@ -1,6 +1,12 @@
-import { Check, Copy, Paperclip } from 'lucide-react';
+import { Check, CircleDashed, Copy, Paperclip } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { transportItemDetailRows, transportItemTitle, transportTypeIcon } from '../../utils/transportSummary';
+import {
+  transportItemDetailRows,
+  transportItemTitle,
+  transportRouteLabel,
+  transportTypeIcon,
+  transportTypeLabel,
+} from '../../utils/transportSummary';
 import type { TransportItem } from '../../context/TripContext';
 import { Icon } from '../shell/Icon';
 import { Card } from '@/components/ui/card';
@@ -47,17 +53,24 @@ function LocatorRow({ locator }: { locator: string }) {
 }
 
 export function TransportItemCard({ item, onEdit }: TransportItemCardProps) {
+  // o trecho em destaque (ajustes-116): na lista única, é o que diz qual transporte é
+  const route = transportRouteLabel(item);
+  const title = transportItemTitle(item);
   return (
     <Card className={`px-4 ${styles.card}`}>
       <div className={styles.header}>
         <span className={styles.icon} aria-hidden="true">
           <Icon icon={transportTypeIcon(item.type)} />
         </span>
-        <span className={styles.title}>{transportItemTitle(item)}</span>
+        <span className={styles.title}>
+          <span className="visually-hidden">{transportTypeLabel(item.type)}: </span>
+          {route || title}
+        </span>
         <button type="button" className={styles.editButton} onClick={onEdit}>
           Editar
         </button>
       </div>
+      {route && <p className={styles.company}>{title}</p>}
       {item.type === 'voo' && item.locator && <LocatorRow locator={item.locator} />}
       <div className={styles.detailRows}>
         {transportItemDetailRows(item).map((row, i) => (
@@ -68,7 +81,14 @@ export function TransportItemCard({ item, onEdit }: TransportItemCardProps) {
       </div>
       {item.voucherFileName && (
         <p className={styles.voucherNote}>
-          <Icon icon={Paperclip} /> Voucher anexado
+          <Icon icon={Paperclip} /> Comprovante anexado
+        </p>
+      )}
+      {/* trecho que veio de um comprovante com vários (ajustes-116): o selo do ajuste 108 */}
+      {item.fileMissing && item.fileMissing.length > 0 && (
+        <p className="m-0 flex items-start gap-1 text-[13px] text-warning">
+          <CircleDashed className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>Faltou no arquivo: {item.fileMissing.map((f) => f.label).join(', ')}. Toque em Editar pra preencher.</span>
         </p>
       )}
     </Card>

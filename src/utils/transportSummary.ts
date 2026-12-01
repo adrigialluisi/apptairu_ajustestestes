@@ -1,11 +1,13 @@
 import { Bus, Car, Plane, TrainFront, type LucideIcon } from 'lucide-react';
 import type { TransportItem, TransportType } from '../context/TripContext';
+import { airportFromValue } from '../data/index';
 
 const TYPE_LABELS: Record<TransportType, string> = {
   voo: 'Voo',
   onibus: 'Ônibus',
   trem: 'Trem',
-  'carro-locado': 'Carro locado',
+  // "Carro alugado" desde o ajustes-116 (o valor interno 'carro-locado' não muda)
+  'carro-locado': 'Carro alugado',
 };
 
 const TYPE_ICONS: Record<TransportType, LucideIcon> = {
@@ -33,7 +35,7 @@ export function transportItemTitle(item: TransportItem): string {
     case 'trem':
       return [item.company, item.trainNumber].filter(Boolean).join(' · ') || 'Trem';
     case 'carro-locado':
-      return [item.company, item.vehicleCategory].filter(Boolean).join(' — ') || 'Carro locado';
+      return [item.company, item.vehicleCategory].filter(Boolean).join(' — ') || 'Carro alugado';
   }
 }
 
@@ -93,4 +95,40 @@ export function transportItemDetailRows(item: TransportItem): string[] {
       return rows.length ? rows : ['Detalhes a preencher'];
     }
   }
+}
+
+/** "Buenos Aires (EZE)" pra aeroporto da base; texto livre fica como está */
+export function transportPlaceLabel(value: string): string {
+  const airport = airportFromValue(value);
+  return airport ? `${airport.city} (${airport.iata})` : value.trim();
+}
+
+/** só a cidade: "Buenos Aires" pra aeroporto da base; texto livre fica como está */
+function placeCity(value: string): string {
+  return airportFromValue(value)?.city ?? value.trim();
+}
+
+/**
+ * O trecho, no topo do card da lista única (ajustes-116): "Buenos Aires → Santiago".
+ * Carro alugado: o local de retirada (e o de devolução, se for outro). Vazio se nada foi preenchido.
+ */
+export function transportRouteLabel(item: TransportItem): string {
+  if (item.type === 'carro-locado') {
+    const from = item.pickupLocation.trim();
+    const to = item.dropoffLocation.trim();
+    return to && to !== from ? `${from || '?'} → ${to}` : from;
+  }
+  const from = placeCity(item.origin);
+  const to = placeCity(item.destination);
+  if (!from && !to) return '';
+  return `${from || '?'} → ${to || '?'}`;
+}
+
+/** "dd/mm/aaaa hh:mm" da saída (carro: retirada) → chave de ordenação "aaaa-mm-dd hh:mm"; sem data, null */
+export function transportSortKey(item: TransportItem): string | null {
+  const when = item.type === 'carro-locado' ? item.pickupAt : item.departureAt;
+  const m = when.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):?(\d{2}))?/);
+  if (!m) return null;
+  const time = m[4] ? `${m[4].padStart(2, '0')}:${m[5]}` : '99:99';
+  return `${m[3]}-${m[2]}-${m[1]} ${time}`;
 }

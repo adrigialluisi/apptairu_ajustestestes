@@ -9,6 +9,8 @@ import { StaySection } from '../components/central/StaySection';
 import { OtherSection } from '../components/central/OtherSection';
 import { useTrip } from '../context/TripContext';
 import { RESERVAS_LABELS } from '../utils/reservasLabels';
+import { useSaveToast } from '../hooks/useSaveToast';
+import { SaveToast } from '../components/shell/SaveToast';
 
 const TABS_NAME = 'central-tabs';
 
@@ -22,6 +24,8 @@ export function Central() {
   const labels = RESERVAS_LABELS;
   // aba inicial pode vir da navegação (ex.: tocar num item da Agenda do dia no Roteiro, ajustes-63)
   const requestedTab = (useLocation().state as { tab?: CentralTab } | null)?.tab;
+  // toast da lista de Transporte (ajustes-116): "Transporte salvo", "4 trechos adicionados"
+  const toast = useSaveToast();
   const [tab, setTab] = useState<CentralTab>(
     requestedTab && CENTRAL_TABS.includes(requestedTab) ? requestedTab : 'transporte',
   );
@@ -30,6 +34,7 @@ export function Central() {
     <ScreenShell
       appBar={<AppBar title={labels.screenTitle} subtitle={trip.name || undefined} onHome={() => navigate('/inicio')} />}
       bottomNav={<BottomNav />}
+      toast={<SaveToast visible={toast.visible} message={toast.message} onDone={toast.hide} />}
     >
       <Tabs
         name={TABS_NAME}
@@ -44,7 +49,7 @@ export function Central() {
         onChange={(v) => setTab(v as typeof tab)}
       />
       <div role="tabpanel">
-        {tab === 'transporte' ? <TransportSection /> : tab === 'estadia' ? <StaySection /> : <OtherSection />}
+        {tab === 'transporte' ? <TransportSection onToast={toast.show} /> : tab === 'estadia' ? <StaySection /> : <OtherSection />}
       </div>
     </ScreenShell>
   );
