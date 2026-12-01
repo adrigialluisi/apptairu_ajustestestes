@@ -550,7 +550,7 @@ function PreviewPanel({
         </p>
         {address && <p className="m-0 text-(length:--text-sm) text-muted-foreground">{address}</p>}
         {details && <PriceHoursLine details={details} />}
-        {details && <PlaceNote details={details} showSource={false} />}
+        {details && <PlaceNote details={details} />}
       </div>
       {/* lugar de outra cidade da viagem (ajustes-99): âmbar com ícone (--warning, 5.89:1), não bloqueia */}
       {elsewhere && (

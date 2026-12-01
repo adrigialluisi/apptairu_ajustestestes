@@ -7,7 +7,7 @@ import { Icon } from '../shell/Icon';
 import { CategoryTags } from './CategoryTags';
 import { PriceHoursLine } from './PriceHoursLine';
 import { EventDateBlock } from './EventCard';
-import { usePlaceThumbnail, useWikiArticleUrl } from '../../hooks/usePlaceThumbnail';
+import { usePlaceThumbnail } from '../../hooks/usePlaceThumbnail';
 import {
   effectiveOpenDays,
   getPlaceDetails,
@@ -89,7 +89,7 @@ function ExternalAnchor({ href, children }: { href: string; children: ReactNode 
  * Detalhe de uma sugestão (ajustes-110): folha de baixo (Sheet, até 85% da tela, rolável), aberta
  * pelo toque no cartão de Sugestões, no nome de uma parada ou de um evento da Agenda e numa linha de
  * "Sugestões dos convidados". Mostra tudo o que saiu do cartão — descrição inteira, categorias, preço
- * e horário completos, quem vai, mini-mapa e as fontes — e tem no pé o mesmo "Adicionar à agenda" /
+ * e horário completos, quem vai e o mini-mapa (sem links de fonte, ajustes-114) — e tem no pé o mesmo "Adicionar à agenda" /
  * "✓ Na agenda" do cartão. Lugar sem descrição não ganha "O que é" (nada de texto inventado). O Radix
  * prende o foco na folha, fecha com Esc e devolve o foco ao cartão.
  */
@@ -130,7 +130,6 @@ export function SuggestionDetailSheet({ target, open, onOpenChange, action, budg
 function PlaceDetail({ place, wanters, budget }: { place: PlaceEntry; wanters: Member[]; budget: QuizBudget | null }) {
   const details = getPlaceDetails(place.id);
   const photo = usePlaceThumbnail(place.wikiTitle ?? place.name, placePhotoUrl(place));
-  const wikiUrl = useWikiArticleUrl(place.wikiTitle);
   const tags = place.categories.map((c) => ({
     key: c,
     icon: categoryIcon(c),
@@ -205,13 +204,7 @@ function PlaceDetail({ place, wanters, budget }: { place: PlaceEntry; wanters: M
         {/* 6. onde fica */}
         <MiniMap lat={place.lat} lng={place.lng} label={place.name} />
 
-        {/* 7. de onde veio */}
-        {(details?.sourceUrl || wikiUrl) && (
-          <div className="-my-2 flex flex-col">
-            {details?.sourceUrl && <ExternalAnchor href={details.sourceUrl}>Fonte do preço e horário</ExternalAnchor>}
-            {wikiUrl && <ExternalAnchor href={wikiUrl}>Ler mais na Wikipedia</ExternalAnchor>}
-          </div>
-        )}
+        {/* sem "Fonte" nem "Ler mais na Wikipedia" desde o ajustes-114 (os dados continuam nos JSON) */}
       </div>
     </>
   );
@@ -269,8 +262,7 @@ function EventDetail({ event, conflict }: { event: EventEntry; conflict?: { badg
         {/* 6. onde fica (evento de modelo genérico não tem coordenada) */}
         {event.lat !== null && event.lng !== null && <MiniMap lat={event.lat} lng={event.lng} label={event.venue} />}
 
-        {/* 7. fonte — evento simulado não tem, e continua sem selo de fictício (ajustes-80) */}
-        {event.sourceUrl && <ExternalAnchor href={event.sourceUrl}>Fonte: {event.sourceLabel}</ExternalAnchor>}
+        {/* sem "Fonte" desde o ajustes-114; evento simulado continua sem selo de fictício (ajustes-80) */}
       </div>
     </>
   );
@@ -279,7 +271,8 @@ function EventDetail({ event, conflict }: { event: EventEntry; conflict?: { badg
 /**
  * Reserva da viagem passada (ajustes-112): tipo, datas e horário, o trajeto/endereço/local, o
  * localizador com o selo "Exemplo" (é fictício), o valor e o que ele cobre; na hospedagem, "Ver no
- * mapa" (busca do endereço no OpenStreetMap — sem coordenada inventada) e "Fonte". O "Ver no
+ * mapa" (busca do endereço no OpenStreetMap — sem coordenada inventada; o "Fonte" saiu no
+ * ajustes-114). O "Ver no
  * roteiro" do ingresso vem no rodapé (`action`).
  */
 function ReservationDetail({ reservation: r, cost }: { reservation: PastTripReservation; cost: { cost: number; note?: string } }) {
@@ -322,7 +315,6 @@ function ReservationDetail({ reservation: r, cost }: { reservation: PastTripRese
         {r.kind === 'hospedagem' && (
           <div className="-my-2 flex flex-col">
             <ExternalAnchor href={mapUrl}>Ver no mapa</ExternalAnchor>
-            {r.sourceUrl && <ExternalAnchor href={r.sourceUrl}>Fonte do nome e endereço</ExternalAnchor>}
           </div>
         )}
         <p className="m-0 text-(length:--text-sm) leading-[1.4] text-muted-foreground">

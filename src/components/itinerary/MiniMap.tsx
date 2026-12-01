@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { MapContainer, Marker, TileLayer } from 'react-leaflet';
+import { useEffect } from 'react';
+import { MapContainer, Marker, TileLayer, useMap } from 'react-leaflet';
 
 interface MiniMapProps {
   lat: number;
@@ -21,13 +22,41 @@ const PIN = L.divIcon({
 });
 
 /**
+ * Recalcula o tamanho quando a caixa muda (ajustes-114): numa folha que abre animada, o Leaflet
+ * pode medir a caixa antes de ela ter o tamanho final e deixar tiles cinza ou cortados.
+ */
+function KeepSize({ lat, lng }: { lat: number; lng: number }) {
+  const map = useMap();
+  useEffect(() => {
+    // medido com a caixa em 0, o centro sai errado: depois de recalcular, volta pro pino
+    const fit = () => {
+      map.invalidateSize({ pan: false });
+      map.setView([lat, lng], map.getZoom(), { animate: false });
+    };
+    const box = map.getContainer();
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    const onEnd = fit;
+    // fim da animação de abertura da folha (Sheet), que é de quem está em volta
+    document.addEventListener('animationend', onEnd);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('animationend', onEnd);
+    };
+  }, [map, lat, lng]);
+  return null;
+}
+
+/**
  * Mapa pequeno da prévia do "Adicionar lugares" (ajustes-97): 140px, sem interação nenhuma (nem
  * arrastar, nem zoom), só pra ver onde o lugar fica. Mesmos tiles do RouteMap (OpenStreetMap, com
  * a atribuição obrigatória). Sem internet, fica o fundo cinza — o endereço está escrito logo acima.
+ * `shrink-0` (ajustes-114): dentro de uma coluna flex com altura limitada (a folha de detalhe), a
+ * caixa encolhia até 0 e o mapa sumia.
  */
 export function MiniMap({ lat, lng, label }: MiniMapProps) {
   return (
-    <div role="img" aria-label={`Mapa: ${label}`} className="h-[140px] overflow-hidden rounded-lg border border-border bg-muted">
+    <div role="img" aria-label={`Mapa: ${label}`} className="h-[140px] shrink-0 overflow-hidden rounded-lg border border-border bg-muted">
       <MapContainer
         center={[lat, lng]}
         zoom={15}
@@ -45,6 +74,7 @@ export function MiniMap({ lat, lng, label }: MiniMapProps) {
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         />
         <Marker position={[lat, lng]} icon={PIN} interactive={false} keyboard={false} />
+        <KeepSize lat={lat} lng={lng} />
       </MapContainer>
     </div>
   );

@@ -43,53 +43,8 @@ function objectLabel(members: Member[], id: string): string {
   return id === YOU ? 'você' : shortLabel(members, id);
 }
 
-/**
- * A conta do cartão em uma linha (ajustes-106), no lugar de "Pagou X" e "Sua parte Y" soltos:
- * "Você pagou R$ 4.708,00 e sua parte é R$ 4.741,00: faltam R$ 33,00." Pago e parte são só dos
- * gastos; quando há acerto registrado ou parte de quem está fora do app, a conta dos gastos não
- * fecha com o saldo, então a frase diz o que entra no meio ("Com os acertos, faltam R$ 13,00.").
- * 3ª pessoa sem pronome de gênero ("a parte de Marina", "a própria parte").
- */
-function accountLine({
-  isYou,
-  name,
-  paidBRL,
-  shareBRL,
-  balanceBRL,
-  withSettlements,
-  withOutside,
-}: {
-  isYou: boolean;
-  name: string;
-  paidBRL: number;
-  shareBRL: number;
-  balanceBRL: number;
-  withSettlements: boolean;
-  withOutside: boolean;
-}): string {
-  const subject = isYou ? 'Você' : name;
-  const shareText = isYou ? 'sua parte é' : `a parte de ${name} é`;
-  const base = `${subject} pagou ${formatMoney(paidBRL, 'BRL')} e ${shareText} ${formatMoney(shareBRL, 'BRL')}`;
-  const tail =
-    balanceBRL < -0.005
-      ? `faltam ${formatMoney(-balanceBRL, 'BRL')}`
-      : balanceBRL > 0.005
-        ? `sobram ${formatMoney(balanceBRL, 'BRL')} pra receber`
-        : 'está tudo certo';
-  if (!withSettlements && !withOutside) {
-    if (Math.abs(paidBRL - shareBRL) < 0.005) {
-      return isYou ? 'Você pagou exatamente a sua parte.' : `${name} pagou exatamente a própria parte.`;
-    }
-    return `${base}: ${tail}.`;
-  }
-  const reason =
-    withSettlements && withOutside
-      ? 'Com os acertos e o que ficou fora do acerto'
-      : withSettlements
-        ? 'Com os acertos'
-        : 'Tirando o que ficou fora do acerto';
-  return `${base}. ${reason}, ${tail}.`;
-}
+/** até 5 linhas do que a pessoa pagou; passou disso, a 5ª vira "e mais N itens" (ajustes-115) */
+const MAX_PAID_LINES = 5;
 
 function todayISO(): string {
   const d = new Date();
@@ -132,7 +87,7 @@ function PaymentForm({
     <div className={styles.paymentForm}>
       <TextField
         id={`${baseId}-amount`}
-        label={`Quanto ${memberLabel(members, transfer.from)} pagou (R$)`}
+        label={`Quanto ${transfer.from === YOU ? 'você' : memberLabel(members, transfer.from)} pagou (R$)`}
         inputMode="decimal"
         value={amount}
         onChange={setAmount}
@@ -160,7 +115,8 @@ function PaymentForm({
 }
 
 /**
- * Aba Rateio: saldo de cada membro e as transferências pra acertar as contas (em reais). Desde o
+ * Aba Rateio: cartão de cada membro com o que pagou, a parte, o saldo e pra quem deve (em reais);
+ * desde o ajustes-115 sem o bloco "Pra acertar as contas" (os cartões já dizem tudo). Desde o
  * ajustes-90 os acertos são pagamentos registrados (`trip.settlements`) que entram no saldo: as
  * transferências mostram só o que FALTA, um gasto novo gera só a diferença e o histórico lista
  * quem pagou o quê, com "Desfazer".
@@ -168,7 +124,7 @@ function PaymentForm({
 export function SettlementPanel({ entries, members, onSaved, onAddExpense, onShowEntriesOf }: SettlementPanelProps) {
   const trip = useTrip();
   const navigate = useNavigate();
-  /** `${onde}:${transferência}` — a mesma transferência aparece no cartão de quem deve, no de quem recebe e no bloco do grupo */
+  /** `${onde}:${transferência}` — a mesma transferência aparece no cartão de quem deve e no de quem recebe */
   const [payingKey, setPayingKey] = useState<string | null>(null);
 
   /*
@@ -213,6 +169,10 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
   // seu cartão primeiro (ajustes-106), os outros na ordem de sempre
   const ordered = [...balances].sort((a, b) => Number(b.memberId === YOU) - Number(a.memberId === YOU));
 
+  /** soma dos pagamentos registrados em que a pessoa pagou ou recebeu */
+  const settledOf = (id: string) =>
+    trip.settlements.filter((st) => st.from === id || st.to === id).reduce((sum, st) => sum + st.amountBRL, 0);
+
   function registerPayment(t: Transfer, amountBRL: number, date: string) {
     trip.addSettlement({
       id: `acerto-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -243,8 +203,8 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
   }
 
   /*
-    Pra quem cada um deve (ajustes-106): as transferências da pessoa, tiradas da mesma lista do
-    "Pra acertar as contas" (transfersOf). "Você deve R$ 120,00 pra Marina" / "e R$ 80,00 pra
+    Pra quem cada um deve (ajustes-106): as transferências da pessoa, tiradas de computeTransfers
+    (transfersOf); o bloco "Pra acertar as contas" saiu no ajustes-115. "Você deve R$ 120,00 pra Marina" / "e R$ 80,00 pra
     Rodrigo"; quem recebe, "Vai receber R$ 200,00 de Rodrigo". Cada linha com "Registrar pagamento".
   */
   function memberTransfers(memberId: string) {
@@ -279,7 +239,7 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
             {paymentAction(
               t,
               `membro-${memberId}`,
-              `Registrar pagamento: ${memberLabel(members, t.from)} pra ${memberLabel(members, t.to)}, ${formatMoney(t.amountBRL, 'BRL')}`,
+              `Registrar pagamento: ${memberLabel(members, t.from)} pra ${objectLabel(members, t.to)}, ${formatMoney(t.amountBRL, 'BRL')}`,
             )}
           </li>
         ))}
@@ -287,12 +247,50 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
     );
   }
 
+  /*
+    O que a pessoa pagou (ajustes-115): a mesma lista de Lançamentos (gastos + Central), filtrada
+    por quem pagou, com o valor TOTAL do item em reais, do maior pro menor. Item sem cotação fica
+    fora, como no resto do Rateio.
+  */
+  function paidItems(memberId: string) {
+    const items = entries
+      .filter((e) => e.paidBy === memberId && e.amountBRL !== null)
+      .sort((x, y) => (y.amountBRL ?? 0) - (x.amountBRL ?? 0));
+    if (items.length === 0) return <p className={styles.paidEmpty}>Ainda não pagou nada.</p>;
+    const shown = items.length > MAX_PAID_LINES ? items.slice(0, MAX_PAID_LINES - 1) : items;
+    const rest = items.length - shown.length;
+    return (
+      <ul className={styles.paidList}>
+        {shown.map((e) => (
+          <li key={e.id} className={styles.paidRow}>
+            <span className={styles.paidDesc}>{e.description}</span>
+            <span className={styles.paidValue}>{formatMoney(e.amountBRL ?? 0, 'BRL')}</span>
+          </li>
+        ))}
+        {rest > 0 && (
+          <li>
+            <button type="button" className={styles.paidMore} onClick={() => onShowEntriesOf(memberId)}>
+              e mais {rest} {rest === 1 ? 'item' : 'itens'}
+            </button>
+          </li>
+        )}
+      </ul>
+    );
+  }
+
   return (
     <div className={styles.wrap}>
+
       <section className={styles.block} aria-labelledby="rateio-membros">
         <h3 id="rateio-membros" className={styles.blockTitle}>
           Quanto cada um
         </h3>
+        {/* ninguém deve nada (ajustes-115): no topo da lista, já que o bloco do grupo saiu */}
+        {transfers.length === 0 && (
+          <p className={styles.allSet}>
+            <Icon icon={Check} /> Tudo acertado por enquanto.
+          </p>
+        )}
         <ul className={styles.list}>
           {ordered.map((b) => {
             const isYou = b.memberId === YOU;
@@ -302,19 +300,21 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
             return (
               <Card asChild key={b.memberId} className={cn('px-4', isYou && 'border-primary')}>
               <li className={styles.memberCard}>
-                <span className={`${styles.memberName} ${isYou ? styles.memberNameYou : ''}`}>{name}</span>
-                {/* a conta em uma linha (ajustes-106) */}
-                <p className={styles.accountLine}>
-                  {accountLine({
-                    isYou,
-                    name: short,
-                    paidBRL: paid?.paidBRL ?? 0,
-                    shareBRL: paid?.shareBRL ?? 0,
-                    balanceBRL: b.balanceBRL,
-                    withSettlements: trip.settlements.some((st) => st.from === b.memberId || st.to === b.memberId),
-                    withOutside: b.outsideBRL > 0.005,
-                  })}
-                </p>
+                {/* topo (ajustes-115): nome à esquerda, total pago à direita */}
+                <div className={styles.memberTop}>
+                  <span className={`${styles.memberName} ${isYou ? styles.memberNameYou : ''}`}>{name}</span>
+                  <span className={styles.paidTotal}>
+                    <span className={styles.paidCaption}>pagou</span>
+                    <span className={styles.paidAmount}>{formatMoney(paid?.paidBRL ?? 0, 'BRL')}</span>
+                  </span>
+                </div>
+                {paidItems(b.memberId)}
+                <span className={styles.memberMeta}>
+                  {isYou ? 'Sua parte' : `Parte de ${short}`}: {formatMoney(paid?.shareBRL ?? 0, 'BRL')}
+                </span>
+                {settledOf(b.memberId) > 0.005 && (
+                  <span className={styles.memberMeta}>Acertos registrados: {formatMoney(settledOf(b.memberId), 'BRL')}</span>
+                )}
                 {/* partes de quem não está marcado no gasto (ajustes-95b): pagas, mas fora do acerto */}
                 {b.outsideBRL > 0.005 && (
                   <span className={styles.memberMeta}>
@@ -346,32 +346,6 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
         </ul>
       </section>
 
-      <section className={styles.block} aria-labelledby="rateio-acertos">
-        <h3 id="rateio-acertos" className={styles.blockTitle}>
-          Pra acertar as contas
-        </h3>
-        {transfers.length === 0 ? (
-          <p className={styles.allSet}>
-            <Icon icon={Check} /> Tudo acertado por enquanto.
-          </p>
-        ) : (
-          <ul className={styles.list}>
-            {transfers.map((t) => (
-              <Card asChild className="px-4" key={t.key}>
-                <li className={styles.transfer}>
-                  <p className={styles.transferText}>
-                    <Icon icon={HandCoins} />{' '}
-                    {memberLabel(members, t.from)} paga {formatMoney(t.amountBRL, 'BRL')} pra{' '}
-                    {memberLabel(members, t.to)}
-                  </p>
-                  {paymentAction(t, 'grupo')}
-                </li>
-              </Card>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {history.length > 0 && (
         <section className={styles.block} aria-labelledby="rateio-historico">
           <h3 id="rateio-historico" className={styles.blockTitle}>
@@ -383,12 +357,12 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
                 <Icon icon={History} className={styles.historyIcon} />
                 <span className={styles.historyText}>
                   {memberLabel(members, st.from)} pagou {formatMoney(st.amountBRL, 'BRL')} pra{' '}
-                  {memberLabel(members, st.to)} · {formatISOToDisplay(st.date).slice(0, 5)}
+                  {st.to === YOU ? 'você' : memberLabel(members, st.to)} · {formatISOToDisplay(st.date).slice(0, 5)}
                 </span>
                 <Button
                   variant="secondary"
                   onClick={() => trip.removeSettlement(st.id)}
-                  aria-label={`Desfazer: ${memberLabel(members, st.from)} pagou ${formatMoney(st.amountBRL, 'BRL')} pra ${memberLabel(members, st.to)}`}
+                  aria-label={`Desfazer: ${memberLabel(members, st.from)} pagou ${formatMoney(st.amountBRL, 'BRL')} pra ${st.to === YOU ? 'você' : memberLabel(members, st.to)}`}
                 >
                   Desfazer
                 </Button>

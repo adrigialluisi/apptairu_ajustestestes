@@ -1,4 +1,4 @@
-import { ExternalLink, Ticket, TriangleAlert, Wallet } from 'lucide-react';
+import { Ticket, TriangleAlert, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { isDollarPrice, priceLabel, type PlaceDetails } from '../../data';
@@ -73,29 +73,10 @@ export function PriceHoursLine({
 }
 
 /**
- * Observação do lugar (13px, --muted, até 2 linhas) com o link discreto "Fonte" no fim (nova aba) —
- * a Pri pediu pra ver de onde veio a informação (ajustes-105).
+ * Observação do lugar (13px, --muted, até 2 linhas). O link "Fonte" (ajustes-105) saiu no
+ * ajustes-114: o `sourceUrl` continua no placeDetails.json, só a interface não mostra.
  */
-export function PlaceNote({ details, showSource = true }: { details: PlaceDetails; showSource?: boolean }) {
-  const source = showSource && details.sourceUrl;
-  if (!details.note && !source) return null;
-  // a nota corta em 2 linhas; o "Fonte" fica fora do corte pra nunca sumir
-  return (
-    <div className="flex flex-col items-start gap-0.5 text-(length:--text-sm) leading-[1.4] text-muted-foreground">
-      {details.note && <p className="m-0 line-clamp-2">{details.note}</p>}
-      {source && (
-        <a
-          href={details.sourceUrl ?? undefined}
-          target="_blank"
-          rel="noopener noreferrer"
-          // alvo de toque de 44px sem aumentar a linha (::before)
-          className="relative inline-flex items-center gap-0.5 font-medium text-primary underline underline-offset-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']"
-        >
-          Fonte
-          <Icon icon={ExternalLink} />
-          <span className="sr-only"> (abre em nova aba)</span>
-        </a>
-      )}
-    </div>
-  );
+export function PlaceNote({ details }: { details: PlaceDetails }) {
+  if (!details.note) return null;
+  return <p className="m-0 line-clamp-2 text-(length:--text-sm) leading-[1.4] text-muted-foreground">{details.note}</p>;
 }

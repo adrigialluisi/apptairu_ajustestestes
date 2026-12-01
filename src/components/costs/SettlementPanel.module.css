@@ -27,7 +27,6 @@
 }
 
 .memberCard,
-.transfer,
 .invite {
   /* fundo, borda, raio, sombra e padding: Card do shadcn (docs/ajustes-74-...md) */
   display: flex;
@@ -66,23 +65,91 @@
   color: var(--accent-dark);
 }
 
-.transfer {
+/* topo do cartão (ajustes-115): nome à esquerda, "pagou" + total à direita */
+.memberTop {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: var(--space-3);
 }
 
-.transferText {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: var(--font-weight-semibold);
-  color: var(--text);
+.paidTotal {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
 }
 
-/* a conta em uma linha (ajustes-106): --text no branco 17.49:1 */
-.accountLine {
-  margin: 0;
+/* --muted no branco 7.63:1 */
+.paidCaption {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.paidAmount {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* o que a pessoa pagou: 13px, --muted, valor alinhado à direita */
+.paidList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paidRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
   font-size: var(--text-sm);
   line-height: var(--line-height-normal);
-  color: var(--text);
+  color: var(--muted);
+}
+
+.paidDesc {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paidValue {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.paidEmpty {
+  margin: var(--space-2) 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+/* "e mais N itens": leva ao filtro de Lançamentos; --accent no branco 6.08:1 */
+.paidMore {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* alvo de 44px sem aumentar a linha */
+.paidMore::before {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
 }
 
 /* pra quem a pessoa deve / de quem vai receber, no cartão dela (ajustes-106) */

@@ -187,7 +187,7 @@ function cityDays(destination: TripDestination, dayRanges: DestinationDayRange[]
  * que o lugar não abre (nenhum dia da cidade servia, ou a pessoa mudou de dia), vira o aviso âmbar
  * "Só abre aos domingos" — --warning no branco 5.89:1, sempre com o ícone.
  * Desde o ajustes-105 os dias vêm de effectiveOpenDays (placeDetails.json primeiro) e a parada mostra
- * também preço e horário (PriceHoursLine) e a observação com o link "Fonte" (PlaceNote). No dia em
+ * também preço e horário (PriceHoursLine) e a observação (PlaceNote; sem o link "Fonte" desde o ajustes-114). No dia em
  * que o lugar fecha, o aviso âmbar toma o lugar do horário; no dia em que abre, o "Só aos …" só
  * aparece quando não há horário (que já diz os dias).
  */
@@ -929,8 +929,9 @@ export function Itinerary() {
                   <Icon icon={PinOff} /> Deixar o app escolher o dia
                 </DropdownMenuItem>
               )}
-              {/* "Pulei" é seu: na parada só de convidado não aparece */}
-              {isMyPlace(assignment.place) && (
+              {/* "Pulei" é seu: na parada só de convidado não aparece. Só durante a viagem (ajustes-114):
+                  com a viagem já começada e em parada de hoje ou de um dia que já passou */}
+              {isMyPlace(assignment.place) && !!today && dateISO <= today.dateISO && (
                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => trip.toggleItinerarySkipped(assignment.place.id)}>
                   <Icon icon={SkipForward} /> Pulei
                 </DropdownMenuItem>
