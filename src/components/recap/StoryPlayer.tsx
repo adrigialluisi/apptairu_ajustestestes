@@ -13,6 +13,7 @@ import {
   pathKm,
   photosByLabel,
   shortName,
+  stopLocation,
   tripDayCount,
   withPlacesOnly,
 } from '../../utils/pastTrip';
@@ -500,8 +501,8 @@ export function StoryPlayer({ trip, photos, onClose }: StoryPlayerProps) {
                     .map((s) => (
                       <li key={s.id}>
                         {s.name}
-                        {/* o que é, numa linha, sem o custo (os gastos seguem fora da recordação) — ajustes-107 */}
-                        <span className={styles.highlightDesc}>{s.description}</span>
+                        {/* onde fica, numa linha — a mesma localização da aba Roteiro; sem descrição desde o ajustes-118 */}
+                        <span className={styles.highlightDesc}>{stopLocation(s, busiest.city)}</span>
                       </li>
                     ))}
                 </ol>

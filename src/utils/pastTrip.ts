@@ -112,15 +112,21 @@ export function tripCostSummary(trip: ExamplePastTrip): CostSummary {
 }
 
 /**
- * Onde e quanto, embaixo da descrição no álbum (ajustes-107): "Belém, Lisboa · € 54,00 (3 ingressos)"
- * ou "· Grátis". Lugar em outra cidade da região (o nome já diz "· Sintra") mostra só ela.
+ * Onde fica o lugar (ajustes-118, que tira a descrição e o custo do álbum e da recordação):
+ * "Baixa · Lisboa"; no evento, o local ("LAV – Lisboa ao Vivo · Lisboa", sem o bairro depois da
+ * vírgula); lugar em outra cidade da região (o nome já diz "· Sintra") mostra só ela; sem bairro, a
+ * cidade. A mesma função na aba Roteiro e no "O dia mais cheio" da recordação.
  */
-export function stopWhereAndCost(stop: PastTripStop, cityName: string): string {
-  const inOtherTown = stop.neighborhood && stop.name.endsWith(`· ${stop.neighborhood}`);
-  const where = !stop.neighborhood ? cityName : inOtherTown ? stop.neighborhood : `${stop.neighborhood}, ${cityName}`;
-  const cost =
-    stop.cost === 0 ? 'Grátis' : `${formatMoney(stop.cost, 'EUR')}${stop.costNote ? ` (${stop.costNote})` : ''}`;
-  return `${where} · ${cost}`;
+export function stopLocation(stop: PastTripStop, cityName: string): string {
+  if (!stop.neighborhood) return cityName;
+  if (stop.name.endsWith(`· ${stop.neighborhood}`)) return stop.neighborhood;
+  const where = stop.kind === 'evento' ? stop.neighborhood.split(',')[0].trim() : stop.neighborhood;
+  return `${where} · ${cityName}`;
+}
+
+/** "€ 54,00" ou "Grátis" — o custo de um lugar no detalhe por dia da aba Custos (ajustes-118) */
+export function stopCostLabel(stop: PastTripStop): string {
+  return stop.cost === 0 ? 'Grátis' : formatMoney(stop.cost, 'EUR');
 }
 
 export function sumCost(stops: PastTripStop[]): number {

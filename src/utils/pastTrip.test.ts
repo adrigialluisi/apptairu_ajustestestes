@@ -12,7 +12,8 @@ import {
   reservationCost,
   reservationCountsInTotal,
   reservationDates,
-  stopWhereAndCost,
+  stopCostLabel,
+  stopLocation,
   tripCostSummary,
   tripTotalCost,
 } from './pastTrip.ts';
@@ -40,17 +41,20 @@ test('todo lugar das viagens com roteiro tem descrição', () => {
   }
 });
 
-test('onde e quanto: bairro e cidade, grátis e cidade vizinha', () => {
+test('localização: bairro · cidade, local do evento e cidade vizinha (ajustes-118)', () => {
   const trip = getExamplePastTrip('exemplo-2');
   assert.ok(trip?.cities);
   const lisboa = trip.cities.find((c) => c.id === 'lisboa');
   assert.ok(lisboa);
   const byId = (id: string) => lisboa.stops.find((s) => s.id === id)!;
-  const nbsp = (s: string) => s.replace(/ /g, ' ');
-  assert.equal(nbsp(stopWhereAndCost(byId('lis-jeronimos'), 'Lisboa')), 'Belém, Lisboa · € 54,00 (3 ingressos)');
-  assert.equal(stopWhereAndCost(byId('lis-comercio'), 'Lisboa'), 'Baixa, Lisboa · Grátis');
-  // Sintra é outra cidade (o nome já diz "· Sintra"): não vira "Sintra, Lisboa"
-  assert.equal(nbsp(stopWhereAndCost(byId('lis-pena'), 'Lisboa')), 'Sintra · € 60,00 (3 ingressos)');
+  const nbsp = (s: string) => s.replace(/\u00a0/g, ' ');
+  assert.equal(stopLocation(byId('lis-rua-augusta'), 'Lisboa'), 'Baixa · Lisboa');
+  // evento: o local, sem o bairro depois da vírgula
+  assert.equal(stopLocation(byId('lis-termometro'), 'Lisboa'), 'LAV – Lisboa ao Vivo · Lisboa');
+  // Sintra é outra cidade (o nome já diz "· Sintra"): não vira "Sintra · Lisboa"
+  assert.equal(stopLocation(byId('lis-pena'), 'Lisboa'), 'Sintra');
+  assert.equal(nbsp(stopCostLabel(byId('lis-jeronimos'))), '€ 54,00');
+  assert.equal(stopCostLabel(byId('lis-comercio')), 'Grátis');
 });
 
 /*

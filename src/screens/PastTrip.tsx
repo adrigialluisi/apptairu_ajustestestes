@@ -1,9 +1,8 @@
-import { Camera, ChevronDown, ChevronRight, ImagePlay, Landmark, List, Luggage, Map as MapIcon, Route, Sparkles, Ticket, UtensilsCrossed, Wallet, type LucideIcon } from 'lucide-react';
+import { Camera, ChevronRight, ImagePlay, Landmark, List, Luggage, Map as MapIcon, Route, Sparkles, Ticket, UtensilsCrossed, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import {
   RESERVATION_ICON,
   SuggestionDetailSheet,
@@ -40,8 +39,9 @@ import {
   reservationDates,
   shortName,
   STOP_KIND_COST_LABEL,
+  stopCostLabel,
+  stopLocation,
   stopsByDay,
-  stopWhereAndCost,
   tripCostSummary,
   tripTotalCost,
 } from '../utils/pastTrip';
@@ -83,7 +83,12 @@ function dayPlaces(day: AlbumDay): string {
 const dayId = (dayISO: string) => `dia-${dayISO}`;
 /** id da linha do lugar no álbum — o "Ver no roteiro" de um ingresso rola até ela (ajustes-112) */
 const stopAnchor = (stopId: string) => `parada-${stopId}`;
-const RESERVATIONS_ID = 'past-reservations';
+
+/** abas da viagem passada (ajustes-118); a escolhida vai pra URL (`?aba=`) */
+type PastTripTab = 'roteiro' | 'reservas' | 'custos';
+const PAST_TABS: PastTripTab[] = ['roteiro', 'reservas', 'custos'];
+const TABS_NAME = 'past-tab';
+const isPastTab = (v: string | null): v is PastTripTab => PAST_TABS.includes(v as PastTripTab);
 
 /** grupos da seção Reservas, nessa ordem (ajustes-112) */
 const RESERVATION_GROUPS: { key: string; title: string; kinds: PastTripReservation['kind'][] }[] = [
@@ -93,24 +98,24 @@ const RESERVATION_GROUPS: { key: string; title: string; kinds: PastTripReservati
 ];
 
 /**
- * Viagem passada (rota /viagem-passada/:id) como ÁLBUM POR DIA (docs/ajustes-91-...md, que
- * substitui a lista com TimelineStop do ajustes-76/77): o que foi feito em cada dia e as fotos,
- * sem categoria por extenso nem ações de planejamento.
- * - Topo: cidades, datas, quem foi, o custo total e por pessoa ("Ver detalhes" rola até "Quanto
- *   custou", ajustes-107) e "Gerar recordação" — ou, já gerada, "Ver recordação" + "Trocar fotos".
- * - Filtro por pessoa (Todos · Você · Camila · Bruno) — só filtra as fotos que aparecem.
- * - Faixa presa no topo: pílulas "Dia 1 · 10/05" (tocar leva ao dia) + Lista/Mapa em ícone.
- * - Cada dia: cabeçalho forte que fica preso logo abaixo das pílulas enquanto se rola o dia,
- *   divisória, e cada lugar numa linha (ícone + nome, "Adicionar foto" à direita), com o que é
- *   e "bairro, cidade · valor" embaixo (ajustes-107), e as fotos em grade de 3, quadradas, com o
- *   avatar de quem adicionou.
- * - Tocar na foto abre em tela cheia, passando pelas fotos do mesmo dia.
- * O gasto da viagem (ajustes-77) continua, num cartão só, no fim.
+ * Viagem passada (rota /viagem-passada/:id). Desde o ajustes-118, em ABAS, no lugar da página longa:
+ * - Topo: cidades, datas, quem foi, o custo total e por pessoa ("Ver detalhes" abre a aba Custos) e
+ *   "Gerar recordação" — ou, já gerada, "Ver recordação" + "Trocar fotos".
+ * - Abas presas no topo: Roteiro · Reservas · Custos (`?aba=`, pra voltar da recordação na mesma aba).
+ * - Roteiro: o álbum por dia do ajustes-91 — filtro por pessoa (só filtra as fotos), faixa presa
+ *   logo abaixo das abas com as pílulas "Dia 1 · 10/05" + Álbum/Mapa, cabeçalho do dia preso abaixo
+ *   dela, e cada lugar numa linha (ícone, nome · localização, "Foto" à direita) com as fotos em grade
+ *   de 3. Sem descrição nem custo no lugar (ajustes-118).
+ * - Reservas: o conteúdo do card do ajustes-112, sem o Collapsible.
+ * - Custos: o "Quanto custou" (ajustes-77/112) e o detalhe por dia; o nome do lugar leva ao Roteiro.
  */
 export function PastTrip() {
   const { id } = useParams();
   const navigate = useNavigate();
   const trip = getExamplePastTrip(id);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const abaParam = searchParams.get('aba');
+  const tab: PastTripTab = isPastTab(abaParam) ? abaParam : 'roteiro';
   const [view, setView] = useState<'lista' | 'mapa'>('lista');
   const [mapCity, setMapCity] = useState('todas');
   const [person, setPerson] = useState('todos');
@@ -125,12 +130,13 @@ export function PastTrip() {
   const fileRef = useRef<HTMLInputElement>(null);
   const targetStop = useRef<PastTripStop | null>(null);
   const urlsRef = useRef<string[]>([]);
-  const costsRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const tabsBarRef = useRef<HTMLDivElement>(null);
+  const [tabsHeight, setTabsHeight] = useState(60);
   const { recaps } = useMemories();
   const savedRecap = id ? recaps[id] : undefined;
   const [playing, setPlaying] = useState(false);
-  // Reservas (ajustes-112): aberto por padrão; o toque numa linha abre a folha do ajustes-110
-  const [reservationsOpen, setReservationsOpen] = useState(true);
+  // Reservas (ajustes-112): o toque numa linha abre a folha do ajustes-110
   const [detail, setDetail] = useState<{ open: boolean; reservation: PastTripReservation | null }>({
     open: false,
     reservation: null,
@@ -138,14 +144,23 @@ export function PastTrip() {
 
   useEffect(() => () => urlsRef.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
-  // altura da faixa presa: o cabeçalho do dia prende logo abaixo dela
+  // altura da faixa das abas: a faixa do álbum prende logo abaixo dela
+  useEffect(() => {
+    const el = tabsBarRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTabsHeight(el.getBoundingClientRect().height));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // altura da faixa presa do álbum: o cabeçalho do dia prende logo abaixo dela
   useEffect(() => {
     const el = barRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => setBarHeight(el.getBoundingClientRect().height));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [view]);
+  }, [view, tab]);
 
   // pílula do dia em que a pessoa está: o último dia cujo começo já passou da faixa
   useEffect(() => {
@@ -160,7 +175,7 @@ export function PastTrip() {
     onScroll();
     scroller.addEventListener('scroll', onScroll, { passive: true });
     return () => scroller.removeEventListener('scroll', onScroll);
-  }, [view]);
+  }, [view, tab]);
 
   if (!trip?.cities) return <Navigate to="/inicio" replace />;
 
@@ -196,13 +211,31 @@ export function PastTrip() {
     if (index >= 0) setViewer({ items, index });
   }
 
-  function goToCosts() {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    costsRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    costsRef.current?.focus({ preventScroll: true });
+  /**
+   * Troca de aba (ajustes-118): vai pra URL sem empilhar no histórico e sem o "volta pro topo" de toda
+   * navegação (`keepScroll`). Se a página já rolou além do começo das abas, volta pra ele — a aba
+   * nova começa do começo, logo abaixo da faixa presa; com o topo à vista, nada se mexe.
+   */
+  function changeTab(next: PastTripTab, opts: { smooth?: boolean; ifOffscreen?: boolean } = {}) {
+    setSearchParams({ aba: next }, { replace: true, state: { keepScroll: true } });
+    requestAnimationFrame(() => {
+      const el = tabsRef.current;
+      const scroller = el?.closest('main');
+      if (!el || !scroller) return;
+      const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      const offscreen = top < 0 || top > scroller.clientHeight - 120;
+      if (opts.ifOffscreen ? !offscreen : top >= 0) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({ behavior: opts.smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
+    });
   }
 
-  const recapPath = `/viagem-passada/${trip.id}/recordacao`;
+  /** "Ver detalhes" do custo, no topo: abre a aba Custos (e rola só até as abas, se estiverem fora da tela) */
+  function goToCosts() {
+    changeTab('custos', { smooth: true, ifOffscreen: true });
+  }
+
+  const recapPath = `/viagem-passada/${trip.id}/recordacao?aba=${tab}`;
 
   function goToDay(dayISO: string) {
     const el = document.getElementById(dayId(dayISO));
@@ -211,17 +244,15 @@ export function PastTrip() {
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   }
 
-  function goToReservations() {
-    const el = document.getElementById(RESERVATIONS_ID);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }
-
-  /** "Ver no roteiro" do ingresso: fecha a folha, volta pro álbum e rola até a parada, que pisca */
+  /**
+   * "Ver no roteiro" do ingresso e o nome do lugar no detalhe por dia de Custos: troca pra aba
+   * Roteiro, no álbum, e rola até o lugar, que pisca
+   */
   function viewStop(stopId: string) {
     setDetail((d) => ({ ...d, open: false }));
     setView('lista');
     setPerson('todos');
+    if (tab !== 'roteiro') changeTab('roteiro');
     setTimeout(() => focusCard(stopAnchor(stopId)), 250);
   }
 
@@ -319,7 +350,7 @@ export function PastTrip() {
                 </span>
               </div>
             </div>
-            {/* custo logo de cara (ajustes-107); o detalhe continua no fim, em "Quanto custou" */}
+            {/* custo logo de cara (ajustes-107); o detalhe fica na aba Custos ("Ver detalhes" abre ela, ajustes-118) */}
             {/* com as reservas (ajustes-112) o valor ficou maior: ícone ao lado do texto e o link na linha de baixo */}
             <div className="flex flex-col items-start">
               <p className="m-0 flex items-start gap-1.5 text-(length:--text-sm) text-foreground">
@@ -353,24 +384,192 @@ export function PastTrip() {
         </Card>
 
         {/*
-          Reservas (ajustes-112): logo depois do topo, antes do álbum. Card que abre e fecha (aberto de
-          início), em Transporte · Hospedagem · Ingressos, cada linha em ordem de data. Tocar abre a
-          folha do ajuste 110 com tudo da reserva; no ingresso, "Ver no roteiro".
+          Abas (ajustes-118): Roteiro · Reservas · Custos, presas no topo ao rolar. Este bloco é o pai da
+          faixa e de todo o conteúdo que as abas trocam (o sticky só vale dentro dele); --tabs-h é a
+          altura da faixa, pra faixa do álbum e o cabeçalho do dia prenderem logo abaixo dela.
         */}
-        {reservations.length > 0 && (
-          <Collapsible open={reservationsOpen} onOpenChange={setReservationsOpen} asChild>
-            <Card id={RESERVATIONS_ID} className="scroll-mt-4 gap-0 py-0" aria-labelledby="past-reservations-title">
-              <CollapsibleTrigger className="flex min-h-14 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-4 text-left">
-                <Icon icon={Luggage} />
-                <h2 id="past-reservations-title" className="m-0 flex-1 text-(length:--text-lg) font-semibold text-foreground">
-                  Reservas · {reservations.length}
+        <div ref={tabsRef} className="flex flex-col" style={{ ['--tabs-h' as string]: `${tabsHeight}px` }}>
+          <div ref={tabsBarRef} className="sticky -top-6 z-30 -mx-4 -my-2 bg-(--page) px-4 py-2">
+            <Tabs
+              name={TABS_NAME}
+              label="Seções da viagem"
+              variant="full"
+              value={tab}
+              onChange={(v) => changeTab(v as PastTripTab)}
+              items={[
+                { value: 'roteiro', label: 'Roteiro', icon: Route },
+                { value: 'reservas', label: 'Reservas', icon: Luggage },
+                { value: 'custos', label: 'Custos', icon: Wallet },
+              ]}
+            />
+          </div>
+
+          <div
+            id={`${TABS_NAME}-panel-${tab}`}
+            role="tabpanel"
+            aria-labelledby={`${TABS_NAME}-tab-${tab}`}
+            className="flex flex-col gap-6 pt-6"
+          >
+            {tab === 'roteiro' && (
+              <>
+                <Tabs name="past-person" label="Fotos de quem" value={person} onChange={setPerson} items={personItems} />
+
+                {/* álbum: o pai da faixa presa e dos cabeçalhos de dia (o sticky só vale dentro dele) */}
+                <section
+                  ref={albumRef}
+                  aria-label="Álbum da viagem por dia"
+                  className={styles.album}
+                  style={{ ['--bar-h' as string]: `${barHeight}px` }}
+                >
+                  <div ref={barRef} className={styles.bar}>
+                    {view === 'lista' ? (
+                      <nav aria-label="Ir para o dia" className={styles.dayPills}>
+                        {days.map((d) => (
+                          <button
+                            key={d.dayISO}
+                            type="button"
+                            className={cn(styles.dayPill, activeDay === d.dayISO && styles.dayPillActive)}
+                            aria-current={activeDay === d.dayISO ? 'true' : undefined}
+                            onClick={() => goToDay(d.dayISO)}
+                          >
+                            Dia {d.number} · {formatISOToDisplay(d.dayISO).slice(0, 5)}
+                          </button>
+                        ))}
+                      </nav>
+                    ) : (
+                      <span className="flex-1 text-(length:--text-base) font-semibold text-foreground">Mapa da viagem</span>
+                    )}
+                    <Tabs
+                      name="past-view"
+                      label="Ver como"
+                      iconOnly
+                      value={view}
+                      onChange={(v) => setView(v as 'lista' | 'mapa')}
+                      items={[
+                        { value: 'lista', label: 'Álbum', icon: List },
+                        { value: 'mapa', label: 'Mapa', icon: MapIcon },
+                      ]}
+                    />
+                  </div>
+
+                  {view === 'lista' ? (
+                    <div id="past-view-panel-lista" role="tabpanel" aria-labelledby="past-view-tab-lista" className={styles.days}>
+                      {days.map((day) => (
+                        <section
+                          key={day.dayISO}
+                          id={dayId(day.dayISO)}
+                          data-day={day.dayISO}
+                          className={styles.day}
+                          aria-labelledby={`${dayId(day.dayISO)}-title`}
+                        >
+                          <header className={styles.dayHeader}>
+                            <h2 id={`${dayId(day.dayISO)}-title`} className={styles.dayTitle}>
+                              {dayLabel(day)}
+                            </h2>
+                            <p className={styles.dayPlaces}>{dayPlaces(day)}</p>
+                          </header>
+                          <ul className={styles.places}>
+                            {day.stops.map((stop) => {
+                              const photos = photosOf(stop);
+                              const overflow = photos.length > MAX_TILES;
+                              const tiles = overflow ? photos.slice(0, MAX_TILES - 1) : photos;
+                              return (
+                                <li key={stop.id} id={stopAnchor(stop.id)} className={cn(styles.place, 'rounded-md')}>
+                                  <div className={styles.placeRow}>
+                                    <Icon icon={KIND_ICON[stop.kind]} className={styles.placeIcon} />
+                                    {/* só nome e localização (ajustes-118): sem descrição e sem custo (o custo fica na aba Custos) */}
+                                    <p className={styles.placeText}>
+                                      <h3 className={styles.placeName}>{stop.name}</h3>
+                                      <span className={styles.placeWhere}> · {stopLocation(stop, day.city)}</span>
+                                    </p>
+                                    <button
+                                      type="button"
+                                      className={styles.addPhoto}
+                                      onClick={() => pickPhotos(stop)}
+                                      aria-label={`Adicionar foto de ${stop.name}`}
+                                    >
+                                      <Icon icon={Camera} /> Foto
+                                    </button>
+                                  </div>
+                                  {photos.length > 0 && (
+                                    <ul className={styles.grid} aria-label={`Fotos de ${stop.name}`}>
+                                      {tiles.map((p) => (
+                                        <li key={p.id}>
+                                          <button
+                                            type="button"
+                                            className={styles.tile}
+                                            onClick={() => openPhoto(day, p.id)}
+                                            aria-label={`${stop.name}, foto adicionada por ${shortName(p.addedBy)}: ver em tela cheia`}
+                                          >
+                                            <img src={p.url} alt="" loading="lazy" className={styles.tileImg} />
+                                            <span className={styles.tileAvatar}>
+                                              <TravelerAvatar travelerId={p.addedBy} />
+                                            </span>
+                                          </button>
+                                        </li>
+                                      ))}
+                                      {overflow && (
+                                        <li>
+                                          <button
+                                            type="button"
+                                            className={styles.tile}
+                                            onClick={() => openPhoto(day, photos[MAX_TILES - 1].id)}
+                                            aria-label={`Ver mais ${photos.length - (MAX_TILES - 1)} fotos de ${stop.name}`}
+                                          >
+                                            <img src={photos[MAX_TILES - 1].url} alt="" loading="lazy" className={styles.tileImg} />
+                                            {/* escuro a 60%: "+N" branco ≥ 5.74:1 mesmo sobre foto clara */}
+                                            <span className={styles.more} aria-hidden="true">
+                                              +{photos.length - (MAX_TILES - 1)}
+                                            </span>
+                                          </button>
+                                        </li>
+                                      )}
+                                    </ul>
+                                  )}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </section>
+                      ))}
+                      <p className="m-0 text-(length:--text-sm) text-muted-foreground">
+                        Fotos de exemplo: imagens do Wikimedia Commons. Os créditos ficam em "Créditos das fotos", no menu do ícone do celular, no topo da tela (toque e segure).
+                      </p>
+                    </div>
+                  ) : (
+                    <div id="past-view-panel-mapa" role="tabpanel" aria-labelledby="past-view-tab-mapa" className="flex flex-col gap-3">
+                      <Tabs
+                        name="past-map-city"
+                        label="Cidade no mapa"
+                        value={mapCity}
+                        onChange={setMapCity}
+                        items={[{ value: 'todas', label: 'Viagem toda' }, ...cities.map((c) => ({ value: c.id, label: c.city }))]}
+                      />
+                      <RouteMap
+                        key={mapCity}
+                        cityLabel={mapCity === 'todas' ? trip.destinationsLabel : mapCity}
+                        pins={pins}
+                        missingCount={0}
+                        showRoute
+                      />
+                      <p className="m-0 text-(length:--text-sm) text-muted-foreground">
+                        O número no pino é o dia da viagem. A linha segue a ordem em que os lugares foram visitados.
+                      </p>
+                    </div>
+                  )}
+                </section>
+              </>
+            )}
+
+            {/*
+              Reservas (ajustes-112, aba desde o 118): em Transporte · Hospedagem · Ingressos, cada linha
+              em ordem de data. Tocar abre a folha do ajuste 110; no ingresso, "Ver no roteiro".
+            */}
+            {tab === 'reservas' && (
+              <Card className="gap-4 p-4" aria-labelledby="past-reservations-title">
+                <h2 id="past-reservations-title" className="m-0 flex items-center gap-2 text-(length:--text-lg) font-semibold text-foreground">
+                  <Icon icon={Luggage} /> Reservas · {reservations.length}
                 </h2>
-                <ChevronDown
-                  className={cn('size-5 text-muted-foreground transition-transform motion-reduce:transition-none', reservationsOpen && 'rotate-180')}
-                  aria-hidden="true"
-                />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="flex flex-col gap-4 px-4 pb-4">
                 {RESERVATION_GROUPS.map((group) => {
                   const list = reservations.filter((r) => group.kinds.includes(r.kind));
                   if (list.length === 0) return null;
@@ -408,222 +607,100 @@ export function PastTrip() {
                 <p className="m-0 text-(length:--text-sm) text-muted-foreground">
                   Hotéis, endereços e horários dos hotéis reais. Os outros horários, o localizador e os valores são de exemplo.
                 </p>
-              </CollapsibleContent>
-            </Card>
-          </Collapsible>
-        )}
-
-        <Tabs name="past-person" label="Fotos de quem" value={person} onChange={setPerson} items={personItems} />
-
-        {/* álbum: o pai da faixa presa e dos cabeçalhos de dia (o sticky só vale dentro dele) */}
-        <section
-          ref={albumRef}
-          aria-label="Álbum da viagem por dia"
-          className={styles.album}
-          style={{ ['--bar-h' as string]: `${barHeight}px` }}
-        >
-          <div ref={barRef} className={styles.bar}>
-            {view === 'lista' ? (
-              <nav aria-label="Ir para o dia" className={styles.dayPills}>
-                {reservations.length > 0 && (
-                  <button type="button" className={styles.dayPill} onClick={goToReservations}>
-                    Reservas
-                  </button>
-                )}
-                {days.map((d) => (
-                  <button
-                    key={d.dayISO}
-                    type="button"
-                    className={cn(styles.dayPill, activeDay === d.dayISO && styles.dayPillActive)}
-                    aria-current={activeDay === d.dayISO ? 'true' : undefined}
-                    onClick={() => goToDay(d.dayISO)}
-                  >
-                    Dia {d.number} · {formatISOToDisplay(d.dayISO).slice(0, 5)}
-                  </button>
-                ))}
-              </nav>
-            ) : (
-              <span className="flex-1 text-(length:--text-base) font-semibold text-foreground">Mapa da viagem</span>
+              </Card>
             )}
-            <Tabs
-              name="past-view"
-              label="Ver como"
-              iconOnly
-              value={view}
-              onChange={(v) => setView(v as 'lista' | 'mapa')}
-              items={[
-                { value: 'lista', label: 'Álbum', icon: List },
-                { value: 'mapa', label: 'Mapa', icon: MapIcon },
-              ]}
-            />
-          </div>
 
-          {view === 'lista' ? (
-            <div id="past-view-panel-lista" role="tabpanel" aria-labelledby="past-view-tab-lista" className={styles.days}>
-              {days.map((day) => (
-                <section
-                  key={day.dayISO}
-                  id={dayId(day.dayISO)}
-                  data-day={day.dayISO}
-                  className={styles.day}
-                  aria-labelledby={`${dayId(day.dayISO)}-title`}
-                >
-                  <header className={styles.dayHeader}>
-                    <h2 id={`${dayId(day.dayISO)}-title`} className={styles.dayTitle}>
-                      {dayLabel(day)}
-                    </h2>
-                    <p className={styles.dayPlaces}>{dayPlaces(day)}</p>
-                  </header>
-                  <ul className={styles.places}>
-                    {day.stops.map((stop) => {
-                      const photos = photosOf(stop);
-                      const overflow = photos.length > MAX_TILES;
-                      const tiles = overflow ? photos.slice(0, MAX_TILES - 1) : photos;
-                      return (
-                        <li key={stop.id} id={stopAnchor(stop.id)} className={cn(styles.place, 'rounded-md')}>
-                          <div className={styles.placeRow}>
-                            <Icon icon={KIND_ICON[stop.kind]} className={styles.placeIcon} />
-                            <div className={styles.placeText}>
-                              <h3 className={styles.placeName}>{stop.name}</h3>
-                              {/* o que é e onde/quanto (ajustes-107): memória "precisa", pra indicar a amigos */}
-                              <p className={styles.placeInfo}>{stop.description}</p>
-                              <p className={styles.placeInfo}>{stopWhereAndCost(stop, day.city)}</p>
-                            </div>
-                            <button
-                              type="button"
-                              className={styles.addPhoto}
-                              onClick={() => pickPhotos(stop)}
-                              aria-label={`Adicionar foto de ${stop.name}`}
-                            >
-                              <Icon icon={Camera} /> Foto
-                            </button>
-                          </div>
-                          {photos.length > 0 && (
-                            <ul className={styles.grid} aria-label={`Fotos de ${stop.name}`}>
-                              {tiles.map((p) => (
-                                <li key={p.id}>
-                                  <button
-                                    type="button"
-                                    className={styles.tile}
-                                    onClick={() => openPhoto(day, p.id)}
-                                    aria-label={`${stop.name}, foto adicionada por ${shortName(p.addedBy)}: ver em tela cheia`}
-                                  >
-                                    <img src={p.url} alt="" loading="lazy" className={styles.tileImg} />
-                                    <span className={styles.tileAvatar}>
-                                      <TravelerAvatar travelerId={p.addedBy} />
-                                    </span>
-                                  </button>
-                                </li>
-                              ))}
-                              {overflow && (
-                                <li>
-                                  <button
-                                    type="button"
-                                    className={styles.tile}
-                                    onClick={() => openPhoto(day, photos[MAX_TILES - 1].id)}
-                                    aria-label={`Ver mais ${photos.length - (MAX_TILES - 1)} fotos de ${stop.name}`}
-                                  >
-                                    <img src={photos[MAX_TILES - 1].url} alt="" loading="lazy" className={styles.tileImg} />
-                                    {/* escuro a 60%: "+N" branco ≥ 5.74:1 mesmo sobre foto clara */}
-                                    <span className={styles.more} aria-hidden="true">
-                                      +{photos.length - (MAX_TILES - 1)}
-                                    </span>
-                                  </button>
-                                </li>
-                              )}
-                            </ul>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              ))}
-              <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-                Fotos de exemplo: imagens do Wikimedia Commons. Os créditos ficam em "Créditos das fotos", no menu do ícone do celular, no topo da tela (toque e segure).
-              </p>
-            </div>
-          ) : (
-            <div id="past-view-panel-mapa" role="tabpanel" aria-labelledby="past-view-tab-mapa" className="flex flex-col gap-3">
-              <Tabs
-                name="past-map-city"
-                label="Cidade no mapa"
-                value={mapCity}
-                onChange={setMapCity}
-                items={[{ value: 'todas', label: 'Viagem toda' }, ...cities.map((c) => ({ value: c.id, label: c.city }))]}
-              />
-              <RouteMap
-                key={mapCity}
-                cityLabel={mapCity === 'todas' ? trip.destinationsLabel : mapCity}
-                pins={pins}
-                missingCount={0}
-                showRoute
-              />
-              <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-                O número no pino é o dia da viagem. A linha segue a ordem em que os lugares foram visitados.
-              </p>
-            </div>
-          )}
-        </section>
-
-        <Card
-          ref={costsRef}
-          id="past-costs"
-          tabIndex={-1}
-          className="scroll-mt-4 gap-4 p-4 outline-none"
-          aria-labelledby="past-costs-title"
-        >
-          <div className="flex flex-col gap-0.5">
-            <h2 id="past-costs-title" className="m-0 flex items-center gap-2 text-(length:--text-lg) font-semibold text-foreground">
-              <Icon icon={Wallet} /> Quanto custou
-            </h2>
-            <p className="m-0 text-(length:--text-xl) font-semibold text-foreground">
-              {eur(totals.total)}{' '}
-              <span className="text-(length:--text-base) font-normal text-muted-foreground">{brlApprox(totals.total)}</span>
-            </p>
-            <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-              {eur(totals.perPerson)} por pessoa ({trip.travelers} pessoas)
-            </p>
-          </div>
-          {/* roteiro × reservas (ajustes-112): os ingressos estão nas paradas, não somam de novo */}
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-(length:--text-base)">
-            <li className="flex items-baseline justify-between gap-2">
-              <span className="flex items-center gap-2 text-foreground">
-                <Icon icon={Route} /> No roteiro
-              </span>
-              <span className="font-medium text-foreground tabular-nums">{eur(totals.itinerary)}</span>
-            </li>
-            <li className="flex items-baseline justify-between gap-2">
-              <span className="flex items-center gap-2 text-foreground">
-                <Icon icon={Luggage} /> Reservas
-                <span className="text-(length:--text-sm) text-muted-foreground">voos, trem e hospedagem</span>
-              </span>
-              <span className="font-medium text-foreground tabular-nums">{eur(totals.reservations)}</span>
-            </li>
-          </ul>
-          <h3 className="m-0 text-(length:--text-sm) font-semibold tracking-wide text-muted-foreground uppercase">No roteiro, por tipo</h3>
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
-            {costs.byKind.map((k) => (
-              <li key={k.kind} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-2 text-(length:--text-base)">
-                  <span className="flex items-center gap-2 text-foreground">
-                    <Icon icon={KIND_ICON[k.kind]} /> {STOP_KIND_COST_LABEL[k.kind]}
-                    <span className="text-(length:--text-sm) text-muted-foreground">· {k.count}</span>
-                  </span>
-                  <span className="font-medium text-foreground tabular-nums">{eur(k.total)}</span>
+            {tab === 'custos' && (
+              <Card className="gap-4 p-4" aria-labelledby="past-costs-title">
+                <div className="flex flex-col gap-0.5">
+                  <h2 id="past-costs-title" className="m-0 flex items-center gap-2 text-(length:--text-lg) font-semibold text-foreground">
+                    <Icon icon={Wallet} /> Quanto custou
+                  </h2>
+                  <p className="m-0 text-(length:--text-xl) font-semibold text-foreground">
+                    {eur(totals.total)}{' '}
+                    <span className="text-(length:--text-base) font-normal text-muted-foreground">{brlApprox(totals.total)}</span>
+                  </p>
+                  <p className="m-0 text-(length:--text-sm) text-muted-foreground">
+                    {eur(totals.perPerson)} por pessoa ({trip.travelers} pessoas)
+                  </p>
                 </div>
-                <span className="block h-2 overflow-hidden rounded-full bg-(--bg-top)" aria-hidden="true">
-                  <span className="block h-full rounded-full bg-primary" style={{ width: `${(k.total / maxKindTotal) * 100}%` }} />
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-            Valores ilustrativos deste exemplo, pagos em euro. Real aproximado pela cotação fixa de {RATES_AS_OF} (
-            {RATES_SOURCE_LABEL}).
-          </p>
-        </Card>
-
+                {/* roteiro × reservas (ajustes-112): os ingressos estão nas paradas, não somam de novo */}
+                <ul className="m-0 flex list-none flex-col gap-1 p-0 text-(length:--text-base)">
+                  <li className="flex items-baseline justify-between gap-2">
+                    <span className="flex items-center gap-2 text-foreground">
+                      <Icon icon={Route} /> No roteiro
+                    </span>
+                    <span className="font-medium text-foreground tabular-nums">{eur(totals.itinerary)}</span>
+                  </li>
+                  <li className="flex items-baseline justify-between gap-2">
+                    <span className="flex items-center gap-2 text-foreground">
+                      <Icon icon={Luggage} /> Reservas
+                      <span className="text-(length:--text-sm) text-muted-foreground">voos, trem e hospedagem</span>
+                    </span>
+                    <span className="font-medium text-foreground tabular-nums">{eur(totals.reservations)}</span>
+                  </li>
+                </ul>
+                <h3 className="m-0 text-(length:--text-sm) font-semibold tracking-wide text-muted-foreground uppercase">No roteiro, por tipo</h3>
+                <ul className="m-0 flex list-none flex-col gap-3 p-0">
+                  {costs.byKind.map((k) => (
+                    <li key={k.kind} className="flex flex-col gap-1.5">
+                      <div className="flex items-baseline justify-between gap-2 text-(length:--text-base)">
+                        <span className="flex items-center gap-2 text-foreground">
+                          <Icon icon={KIND_ICON[k.kind]} /> {STOP_KIND_COST_LABEL[k.kind]}
+                          <span className="text-(length:--text-sm) text-muted-foreground">· {k.count}</span>
+                        </span>
+                        <span className="font-medium text-foreground tabular-nums">{eur(k.total)}</span>
+                      </div>
+                      <span className="block h-2 overflow-hidden rounded-full bg-(--bg-top)" aria-hidden="true">
+                        <span className="block h-full rounded-full bg-primary" style={{ width: `${(k.total / maxKindTotal) * 100}%` }} />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {/* detalhe por dia (ajustes-118): o que cada lugar custou; o nome leva ao lugar na aba Roteiro */}
+                <h3 className="m-0 text-(length:--text-sm) font-semibold tracking-wide text-muted-foreground uppercase">No roteiro, por dia</h3>
+                <div className="flex flex-col gap-4">
+                  {days.map((day) => (
+                    <section key={day.dayISO} className="flex flex-col gap-1" aria-labelledby={`custo-${day.dayISO}`}>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h4 id={`custo-${day.dayISO}`} className="m-0 text-(length:--text-base) font-semibold text-foreground">
+                          {dayLabel(day)}
+                        </h4>
+                        <span className="font-medium text-foreground tabular-nums">{eur(day.stops.reduce((sum, st) => sum + st.cost, 0))}</span>
+                      </div>
+                      <ul className="m-0 flex list-none flex-col p-0">
+                        {day.stops.map((stop) => (
+                          <li key={stop.id} className="flex items-start justify-between gap-2 border-t border-border py-1 first:border-t-0">
+                            <span className="flex min-w-0 flex-col">
+                              <Button
+                                variant="link"
+                                className="h-auto min-h-11 justify-start p-0 text-left whitespace-normal"
+                                onClick={() => viewStop(stop.id)}
+                                aria-label={`${stop.name}: ver no roteiro`}
+                              >
+                                {stop.name}
+                              </Button>
+                              {stop.costNote && (
+                                <span className="-mt-2 pb-1 text-(length:--text-sm) text-muted-foreground">{stop.costNote}</span>
+                              )}
+                            </span>
+                            <span className="flex min-h-11 flex-none items-center text-(length:--text-base) text-foreground tabular-nums">
+                              {stopCostLabel(stop)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+                <p className="m-0 text-(length:--text-sm) text-muted-foreground">
+                  Valores ilustrativos deste exemplo, pagos em euro. Real aproximado pela cotação fixa de {RATES_AS_OF} (
+                  {RATES_SOURCE_LABEL}).
+                </p>
+              </Card>
+            )}
+          </div>
+        </div>
       </div>
       <SuggestionDetailSheet
         target={detailTarget}

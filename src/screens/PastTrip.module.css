@@ -1,6 +1,8 @@
 /*
   Álbum da viagem passada (ajustes-91). O .album é o pai da faixa presa e dos cabeçalhos de dia:
-  o sticky só vale dentro dele. --bar-h = altura da faixa (medida no componente).
+  o sticky só vale dentro dele. --bar-h = altura da faixa (medida no componente). Desde o ajustes-118
+  o álbum é a aba Roteiro: --tabs-h = altura da faixa das abas, presa acima de tudo; a faixa do
+  álbum prende logo abaixo dela (os 8px de respiro das duas se sobrepõem, --space-2).
 */
 .album {
   display: flex;
@@ -10,7 +12,7 @@
 /* faixa presa: pílulas de dia + Álbum/Mapa, fundo do miolo de ponta a ponta (regra do ajustes-85) */
 .bar {
   position: sticky;
-  top: calc(-1 * var(--space-6));
+  top: calc(var(--tabs-h, 0px) - var(--space-6) - var(--space-2));
   z-index: 20;
   display: flex;
   align-items: center;
@@ -71,13 +73,13 @@
   flex-direction: column;
   gap: var(--space-4);
   /* tocar na pílula: o dia começa logo abaixo da faixa */
-  scroll-margin-top: calc(var(--bar-h) - var(--space-6));
+  scroll-margin-top: calc(var(--tabs-h, 0px) + var(--bar-h) - var(--space-6) - var(--space-2));
 }
 
 /* cabeçalho forte do dia, preso logo abaixo das pílulas enquanto se rola aquele dia */
 .dayHeader {
   position: sticky;
-  top: calc(var(--bar-h) - var(--space-6));
+  top: calc(var(--tabs-h, 0px) + var(--bar-h) - var(--space-6) - var(--space-2));
   z-index: 10;
   margin: 0 calc(-1 * var(--space-4));
   padding: var(--space-2) var(--space-4) var(--space-3);
@@ -122,26 +124,24 @@
   margin-top: 3px;
   color: var(--muted);
 }
+/* nome · localização numa linha só (ajustes-118), quebrando como texto corrido quando não cabe */
 .placeText {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* o que é e onde/quanto (ajustes-107): --muted no stone-100 do miolo, 6.99:1 */
-.placeInfo {
-  margin: 0;
-  /* 14px, como a linha de preço e horário do ajustes-105 */
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: var(--line-height-normal);
-  color: var(--muted);
 }
 .placeName {
+  display: inline;
   margin: 0;
-  font-size: var(--text-base);
+  font-size: inherit;
   font-weight: var(--font-weight-semibold);
   color: var(--text);
+}
+/* bairro · cidade: --muted no stone-100 do miolo, 6.99:1 */
+.placeWhere {
+  font-size: 14px;
+  color: var(--muted);
 }
 /* discreto, à direita do nome: --accent-dark no stone-100 ≥ 8:1 */
 .addPhoto {

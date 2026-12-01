@@ -1,6 +1,6 @@
 import { Check, ImagePlus, Sparkles, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { AppBar } from '../components/shell/AppBar';
@@ -46,6 +46,10 @@ function capitalize(text: string): string {
 export function PastTripRecap() {
   const { id } = useParams();
   const navigate = useNavigate();
+  // volta pra viagem passada na aba em que a pessoa estava (ajustes-118, `?aba=`)
+  const [searchParams] = useSearchParams();
+  const aba = searchParams.get('aba');
+  const backPath = `/viagem-passada/${id}${aba ? `?aba=${encodeURIComponent(aba)}` : ''}`;
   const trip = getExamplePastTrip(id);
   const cities = useMemo(() => trip?.cities ?? [], [trip]);
 
@@ -195,7 +199,7 @@ export function PastTripRecap() {
       photos: playingWith,
     });
     setPlayingWith(null);
-    navigate(`/viagem-passada/${trip.id}`);
+    navigate(backPath);
   }
 
   const filterOptions = [
@@ -206,7 +210,7 @@ export function PastTripRecap() {
   return (
     <>
       <ScreenShell
-        appBar={<AppBar title="Gerar recordação" subtitle={trip.name} onBack={() => navigate(`/viagem-passada/${trip.id}`)} />}
+        appBar={<AppBar title="Gerar recordação" subtitle={trip.name} onBack={() => navigate(backPath)} />}
         footer={
           <Button variant="primary" fullWidth onClick={play}>
             Ver recordação

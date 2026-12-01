@@ -40,8 +40,11 @@ function PlatformRoot({ children }: { children: ReactNode }) {
  * — ela tem sua própria versão `inline`, dentro do próprio cabeçalho, junto
  * da logo e do ícone de perfil. Nas outras telas continua fixo no canto.
  */
-/** chaves do state de navegação que pedem pra tela ir até um ponto (a tela rola sozinha até ele) */
-const FOCUS_STATE_KEYS = ['section', 'focusSelectionId', 'expenseId'];
+/**
+ * chaves do state de navegação que pedem pra tela ir até um ponto (a tela rola sozinha até ele).
+ * `keepScroll`: troca de aba que só muda a URL (viagem passada, `?aba=`, ajustes-118) — a tela cuida da rolagem.
+ */
+const FOCUS_STATE_KEYS = ['section', 'focusSelectionId', 'expenseId', 'keepScroll'];
 
 /**
  * Toda troca de tela volta pro topo (ajustes-101e): a janela (a Início rola nela) e o miolo das telas
