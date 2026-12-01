@@ -1962,7 +1962,10 @@ export function Itinerary() {
                     {trip.selectedPlaces.some(isMyPlace) && (
                       <p className="m-0 flex items-start gap-2 text-(length:--text-sm) text-muted-foreground">
                         <Icon icon={Route} className="mt-0.5" />
-                        Organizamos os dias juntando os lugares que ficam perto. O que você fixou num dia (alfinete) não sai de lá.
+                        <span>
+                          Organizamos os dias juntando os lugares que ficam perto. Quando você escolhe o dia de um lugar, ele fica fixo nesse dia{' '}
+                          <Icon icon={Pin} />.
+                        </span>
                       </p>
                     )}
 

@@ -101,7 +101,7 @@ const RESERVATION_GROUPS: { key: string; title: string; kinds: PastTripReservati
 
 /**
  * Viagem passada (rota /viagem-passada/:id). Desde o ajustes-118, em ABAS, no lugar da página longa:
- * - Topo: cidades, datas, quem foi, o custo total e por pessoa ("Ver detalhes" abre a aba Custos) e
+ * - Topo: cidades, datas e quem foi (o custo fica só na aba Custos) e
  *   "Gerar recordação" — ou, já gerada, "Ver recordação" + "Trocar fotos".
  * - Abas presas no topo: Roteiro · Reservas · Custos (`?aba=`, pra voltar da recordação na mesma aba).
  * - Roteiro: o álbum por dia do ajustes-91 — filtro por pessoa (só filtra as fotos), faixa presa
@@ -213,23 +213,16 @@ export function PastTrip() {
    * navegação (`keepScroll`). Se a página já rolou além do começo das abas, volta pra ele — a aba
    * nova começa do começo, logo abaixo da faixa presa; com o topo à vista, nada se mexe.
    */
-  function changeTab(next: PastTripTab, opts: { smooth?: boolean; ifOffscreen?: boolean } = {}) {
+  function changeTab(next: PastTripTab) {
     setSearchParams({ aba: next }, { replace: true, state: { keepScroll: true } });
     requestAnimationFrame(() => {
       const el = tabsRef.current;
       const scroller = el?.closest('main');
       if (!el || !scroller) return;
       const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      const offscreen = top < 0 || top > scroller.clientHeight - 120;
-      if (opts.ifOffscreen ? !offscreen : top >= 0) return;
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      el.scrollIntoView({ behavior: opts.smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
+      if (top >= 0) return;
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
     });
-  }
-
-  /** "Ver detalhes" do custo, no topo: abre a aba Custos (e rola só até as abas, se estiverem fora da tela) */
-  function goToCosts() {
-    changeTab('custos', { smooth: true, ifOffscreen: true });
   }
 
   const recapPath = `/viagem-passada/${trip.id}/recordacao?aba=${tab}`;
@@ -342,19 +335,6 @@ export function PastTrip() {
                   ))}
                 </span>
               </div>
-            </div>
-            {/* custo logo de cara (ajustes-107); o detalhe fica na aba Custos ("Ver detalhes" abre ela, ajustes-118) */}
-            {/* com as reservas (ajustes-112) o valor ficou maior: ícone ao lado do texto e o link na linha de baixo */}
-            <div className="flex flex-col items-start">
-              <p className="m-0 flex items-start gap-1.5 text-(length:--text-sm) text-foreground">
-                <Icon icon={Wallet} className="mt-0.5 shrink-0 text-muted-foreground" />
-                <span>
-                  Custou <strong className="font-semibold">{eur(totals.total)}</strong> no total · {eur(totals.perPerson)} por pessoa
-                </span>
-              </p>
-              <Button variant="link" className="-my-1 gap-0.5 pl-5" onClick={goToCosts}>
-                Ver detalhes <Icon icon={ChevronRight} />
-              </Button>
             </div>
             {savedRecap ? (
               <div className="flex flex-col gap-1.5">
