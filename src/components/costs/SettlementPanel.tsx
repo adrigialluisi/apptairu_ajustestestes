@@ -14,7 +14,7 @@ import {
   type Member,
   type Transfer,
 } from '../../utils/costs';
-import { transfersOf } from '../../utils/settlement';
+import { effectiveSplitCount, transfersOf } from '../../utils/settlement';
 import { cn } from '@/lib/utils';
 import { RATES_AS_OF, formatMoney, parseAmount } from '../../utils/money';
 import { formatISOToDisplay } from '../../utils/dateMask';
@@ -247,22 +247,21 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
     );
   }
 
-  /*
-    O que a pessoa pagou (ajustes-115): a mesma lista de Lançamentos (gastos + Central), filtrada
-    por quem pagou, com o valor TOTAL do item em reais, do maior pro menor. Item sem cotação fica
-    fora, como no resto do Rateio.
-  */
-  function paidItems(memberId: string) {
-    const items = entries
-      .filter((e) => e.paidBy === memberId && e.amountBRL !== null)
-      .sort((x, y) => (y.amountBRL ?? 0) - (x.amountBRL ?? 0));
-    if (items.length === 0) return <p className={styles.paidEmpty}>Ainda não pagou nada.</p>;
-    const shown = items.length > MAX_PAID_LINES ? items.slice(0, MAX_PAID_LINES - 1) : items;
-    const rest = items.length - shown.length;
+  /** só quem pagou está no "Dividir com": não entra no acerto (a parte é toda de quem pagou) */
+  const isSolo = (e: CostEntry) => e.splitWith.length > 0 && e.splitWith.every((id) => id === e.paidBy);
+  /** tem mais alguém além de quem pagou no "Dividir com": entra no acerto */
+  const isShared = (e: CostEntry) => e.splitWith.some((id) => id !== e.paidBy);
+  const priced = entries.filter((e) => e.amountBRL !== null);
+
+  /** linhas de um bloco: do maior pro menor, até 5; passou disso, a 5ª vira "e mais N itens" */
+  function paidRows(memberId: string, items: CostEntry[], muted: boolean) {
+    const sorted = [...items].sort((x, y) => (y.amountBRL ?? 0) - (x.amountBRL ?? 0));
+    const shown = sorted.length > MAX_PAID_LINES ? sorted.slice(0, MAX_PAID_LINES - 1) : sorted;
+    const rest = sorted.length - shown.length;
     return (
       <ul className={styles.paidList}>
         {shown.map((e) => (
-          <li key={e.id} className={styles.paidRow}>
+          <li key={e.id} className={cn(styles.paidRow, muted && styles.paidRowMuted)}>
             <span className={styles.paidDesc}>{e.description}</span>
             <span className={styles.paidValue}>{formatMoney(e.amountBRL ?? 0, 'BRL')}</span>
           </li>
@@ -276,6 +275,50 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
         )}
       </ul>
     );
+  }
+
+  /*
+    O que a pessoa pagou, separado pelo que entra no acerto (ajuste pequeno depois do 115): "Divididos
+    com o grupo" (tem mais alguém no splitWith) e "Só seus · não entram no acerto" (só quem pagou).
+    Valor TOTAL do item em reais; item sem cotação fica fora, como no resto do Rateio. Só muda a
+    apresentação: o saldo continua vindo de computeBalances.
+  */
+  function paidItems(memberId: string) {
+    const isYou = memberId === YOU;
+    const mine = priced.filter((e) => e.paidBy === memberId);
+    const shared = mine.filter(isShared);
+    const solo = mine.filter(isSolo);
+    const short = shortLabel(members, memberId);
+    return (
+      <>
+        <div className={styles.paidGroup}>
+          <span className={styles.paidGroupTitle}>Divididos com o grupo</span>
+          {shared.length > 0 ? (
+            paidRows(memberId, shared, false)
+          ) : (
+            <p className={styles.paidEmpty}>Nenhum gasto dividido pago por {isYou ? 'você' : short}.</p>
+          )}
+        </div>
+        {solo.length > 0 && (
+          <div className={styles.paidGroup}>
+            <span className={styles.paidGroupTitle}>{isYou ? 'Só seus' : `Só de ${short}`} · não entram no acerto</span>
+            {paidRows(memberId, solo, true)}
+          </div>
+        )}
+      </>
+    );
+  }
+
+  /** a parte da pessoa só nos gastos divididos, e de onde ela vem ("Transfer…, pago por Rodrigo") */
+  function sharedPart(memberId: string) {
+    const items = priced.filter((e) => isShared(e) && e.splitWith.includes(memberId));
+    const total = items.reduce((sum, e) => sum + (e.amountBRL ?? 0) / effectiveSplitCount(e), 0);
+    const sources = [...items]
+      .sort((x, y) => (y.amountBRL ?? 0) / effectiveSplitCount(y) - (x.amountBRL ?? 0) / effectiveSplitCount(x))
+      .map((e) => `${e.description}, pago por ${objectLabel(members, e.paidBy)}`);
+    const shown = sources.length > MAX_PAID_LINES ? sources.slice(0, MAX_PAID_LINES - 1) : sources;
+    const rest = sources.length - shown.length;
+    return { total, shown, rest };
   }
 
   return (
@@ -309,9 +352,30 @@ export function SettlementPanel({ entries, members, onSaved, onAddExpense, onSho
                   </span>
                 </div>
                 {paidItems(b.memberId)}
-                <span className={styles.memberMeta}>
-                  {isYou ? 'Sua parte' : `Parte de ${short}`}: {formatMoney(paid?.shareBRL ?? 0, 'BRL')}
-                </span>
+                {(() => {
+                  const part = sharedPart(b.memberId);
+                  return (
+                    <div className={styles.sharePart}>
+                      <span className={styles.memberMeta}>
+                        {isYou ? 'Sua parte' : `Parte de ${short}`} nos gastos divididos: {formatMoney(part.total, 'BRL')}
+                      </span>
+                      {part.shown.length > 0 && (
+                        <ul className={styles.shareSources}>
+                          {part.shown.map((text, i) => (
+                            <li key={i}>{text}</li>
+                          ))}
+                          {part.rest > 0 && (
+                            <li>
+                              <button type="button" className={styles.paidMore} onClick={() => onShowEntriesOf(b.memberId)}>
+                                e mais {part.rest} {part.rest === 1 ? 'item' : 'itens'}
+                              </button>
+                            </li>
+                          )}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })()}
                 {settledOf(b.memberId) > 0.005 && (
                   <span className={styles.memberMeta}>Acertos registrados: {formatMoney(settledOf(b.memberId), 'BRL')}</span>
                 )}

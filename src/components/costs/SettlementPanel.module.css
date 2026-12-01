@@ -109,6 +109,48 @@
   gap: var(--space-3);
   font-size: var(--text-sm);
   line-height: var(--line-height-normal);
+  color: var(--text);
+}
+
+/* "Só seus · não entram no acerto": --muted no branco 7.63:1 */
+.paidRowMuted {
+  color: var(--muted);
+}
+
+/* bloco do que a pessoa pagou: "Divididos com o grupo" / "Só seus" */
+.paidGroup {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+}
+
+.paidGroup .paidList,
+.paidGroup .paidEmpty {
+  margin: var(--space-1) 0 0;
+}
+
+.paidGroupTitle {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--muted);
+}
+
+/* "Sua parte nos gastos divididos" + de onde vem */
+.sharePart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.shareSources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  line-height: var(--line-height-normal);
   color: var(--muted);
 }
 
