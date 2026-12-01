@@ -9,56 +9,20 @@
   flex-direction: column;
 }
 
-/* faixa presa: pílulas de dia + Álbum/Mapa, fundo do miolo de ponta a ponta (regra do ajustes-85) */
+/*
+  faixa presa (ajustes-119, a mesma da Agenda do Roteiro, ajustes-103): cidade + Lista | Mapa e, embaixo,
+  as pílulas de dia; fundo do miolo de ponta a ponta (regra do ajustes-85), 8px entre as linhas
+*/
 .bar {
   position: sticky;
   top: calc(var(--tabs-h, 0px) - var(--space-6) - var(--space-2));
   z-index: 20;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-2);
   margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) 0;
   padding: var(--space-2) var(--space-4);
   background: var(--page);
-}
-
-.dayPills {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  scrollbar-width: none;
-  /* folga pro anel de foco não ser cortado */
-  padding: 2px;
-  margin: -2px;
-}
-.dayPills::-webkit-scrollbar {
-  display: none;
-}
-
-/* pílula: --text no branco 17.49:1; ativa: branco no bordô 6.08:1 */
-.dayPill {
-  flex: none;
-  min-height: var(--touch-target);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.dayPill:focus-visible {
-  border-radius: 999px;
-}
-.dayPillActive {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--text-on-dark);
 }
 
 .days {

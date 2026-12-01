@@ -1,8 +1,9 @@
-import { Camera, ChevronRight, ImagePlay, Landmark, List, Luggage, Map as MapIcon, Route, Sparkles, Ticket, UtensilsCrossed, Wallet, type LucideIcon } from 'lucide-react';
+import { Camera, ChevronRight, ImagePlay, Landmark, List, Luggage, Map as MapIcon, MapPin, Route, Sparkles, Ticket, UtensilsCrossed, Wallet, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import {
   RESERVATION_ICON,
   SuggestionDetailSheet,
@@ -29,11 +30,11 @@ import {
 } from '../data/examplePastTrips';
 import { useMemories } from '../context/MemoriesContext';
 import { usePlaceThumbnail } from '../hooks/usePlaceThumbnail';
-import { formatISOToDisplay, formatISOToShortDay } from '../utils/dateMask';
+import { formatISOToDayPill, formatISOToDisplay, formatISOToShortDay, formatISOToWeekdayDisplay } from '../utils/dateMask';
+import { shortCityLabel } from '../utils/cityLabel';
 import { formatMoney, RATES_AS_OF, RATES_SOURCE_LABEL, toBRL } from '../utils/money';
 import { joinPt } from '../utils/retrospective';
 import {
-  allStops,
   dayNumberOf,
   reservationCost,
   reservationDates,
@@ -69,6 +70,7 @@ interface AlbumDay {
   dayISO: string;
   number: number;
   city: string;
+  cityId: string;
   stops: PastTripStop[];
 }
 
@@ -103,8 +105,8 @@ const RESERVATION_GROUPS: { key: string; title: string; kinds: PastTripReservati
  *   "Gerar recordação" — ou, já gerada, "Ver recordação" + "Trocar fotos".
  * - Abas presas no topo: Roteiro · Reservas · Custos (`?aba=`, pra voltar da recordação na mesma aba).
  * - Roteiro: o álbum por dia do ajustes-91 — filtro por pessoa (só filtra as fotos), faixa presa
- *   logo abaixo das abas com as pílulas "Dia 1 · 10/05" + Álbum/Mapa, cabeçalho do dia preso abaixo
- *   dela, e cada lugar numa linha (ícone, nome · localização, "Foto" à direita) com as fotos em grade
+ *   logo abaixo das abas igual à da Agenda do Roteiro (ajustes-119: cidade + Lista | Mapa com texto e
+ *   as pílulas de dia com "Todos", que filtram a Lista e o Mapa), cabeçalho do dia preso abaixo dela, e cada lugar numa linha (ícone, nome · localização, "Foto" à direita) com as fotos em grade
  *   de 3. Sem descrição nem custo no lugar (ajustes-118).
  * - Reservas: o conteúdo do card do ajustes-112, sem o Collapsible.
  * - Custos: o "Quanto custou" (ajustes-77/112) e o detalhe por dia; o nome do lugar leva ao Roteiro.
@@ -117,16 +119,16 @@ export function PastTrip() {
   const abaParam = searchParams.get('aba');
   const tab: PastTripTab = isPastTab(abaParam) ? abaParam : 'roteiro';
   const [view, setView] = useState<'lista' | 'mapa'>('lista');
-  const [mapCity, setMapCity] = useState('todas');
+  // faixa da aba Roteiro (ajustes-119, igual à da Agenda): cidade ('all' = Todas) e dia ('all' = Todos), que filtram
+  const [cityFilter, setCityFilter] = useState('all');
+  const [dayFilter, setDayFilter] = useState('all');
   const [person, setPerson] = useState('todos');
   // fotos adicionadas agora (só no aparelho, como no roteiro em andamento) — por lugar
   const [added, setAdded] = useState<Record<string, AlbumPhoto[]>>({});
   const [viewer, setViewer] = useState<{ items: AlbumPhotoItem[]; index: number } | null>(null);
-  const [activeDay, setActiveDay] = useState<string | null>(null);
   const [barHeight, setBarHeight] = useState(60);
   const heroUrl = usePlaceThumbnail(trip?.cityForPhoto ?? '');
   const barRef = useRef<HTMLDivElement>(null);
-  const albumRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const targetStop = useRef<PastTripStop | null>(null);
   const urlsRef = useRef<string[]>([]);
@@ -162,25 +164,9 @@ export function PastTrip() {
     return () => ro.disconnect();
   }, [view, tab]);
 
-  // pílula do dia em que a pessoa está: o último dia cujo começo já passou da faixa
-  useEffect(() => {
-    const scroller = albumRef.current?.closest('main');
-    if (!scroller || view !== 'lista') return;
-    function onScroll() {
-      const limit = (barRef.current?.getBoundingClientRect().bottom ?? 0) + 8;
-      const sections = [...(albumRef.current?.querySelectorAll<HTMLElement>('[data-day]') ?? [])];
-      const current = sections.filter((sec) => sec.getBoundingClientRect().top <= limit).pop();
-      setActiveDay(current?.dataset.day ?? sections[0]?.dataset.day ?? null);
-    }
-    onScroll();
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-    return () => scroller.removeEventListener('scroll', onScroll);
-  }, [view, tab]);
-
   if (!trip?.cities) return <Navigate to="/inicio" replace />;
 
   const cities = trip.cities;
-  const stops = allStops(trip);
   const costs = tripCostSummary(trip);
   // total com as reservas (ajustes-112): paradas + voos, trem e hospedagem; ingresso não soma 2 vezes
   const totals = tripTotalCost(trip);
@@ -192,9 +178,20 @@ export function PastTrip() {
       dayISO,
       number: dayNumberOf(trip, dayISO),
       city: city.city,
+      cityId: city.id,
       stops: dayStops,
     })),
   );
+  // filtro da faixa (ajustes-119): a cidade deixa só os dias dela nas pílulas; o dia deixa só ele
+  const cityDaysList = cityFilter === 'all' ? days : days.filter((d) => d.cityId === cityFilter);
+  const shownDays = dayFilter === 'all' ? cityDaysList : cityDaysList.filter((d) => d.dayISO === dayFilter);
+  const selectedCity = cities.find((c) => c.id === cityFilter);
+
+  function chooseCity(next: string) {
+    setCityFilter(next);
+    // o dia escolhido só continua se for da cidade nova
+    if (next !== 'all' && !days.some((d) => d.dayISO === dayFilter && d.cityId === next)) setDayFilter('all');
+  }
 
   const photosOf = (stop: PastTripStop): AlbumPhoto[] => {
     const all: AlbumPhoto[] = [...photosOfStop(stop.id), ...(added[stop.id] ?? [])];
@@ -237,13 +234,6 @@ export function PastTrip() {
 
   const recapPath = `/viagem-passada/${trip.id}/recordacao?aba=${tab}`;
 
-  function goToDay(dayISO: string) {
-    const el = document.getElementById(dayId(dayISO));
-    if (!el) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  }
-
   /**
    * "Ver no roteiro" do ingresso e o nome do lugar no detalhe por dia de Custos: troca pra aba
    * Roteiro, no álbum, e rola até o lugar, que pisca
@@ -252,6 +242,9 @@ export function PastTrip() {
     setDetail((d) => ({ ...d, open: false }));
     setView('lista');
     setPerson('todos');
+    // o lugar precisa aparecer: a faixa volta pra Todas as cidades e Todos os dias
+    setCityFilter('all');
+    setDayFilter('all');
     if (tab !== 'roteiro') changeTab('roteiro');
     setTimeout(() => focusCard(stopAnchor(stopId)), 250);
   }
@@ -291,11 +284,11 @@ export function PastTrip() {
   /*
     Mapa da viagem (ajustes-94): um pino por LUGAR, com o número do dia; o popup mostra o lugar e as
     fotos dele. Em ordem de visita (a linha tracejada liga os lugares nessa ordem). O RouteMap
-    enquadra os pinos da aba escolhida (fitBounds, com margem) a cada troca de aba.
+    enquadra os pinos da cidade e do dia da faixa (fitBounds, com margem) a cada troca (ajustes-119).
   */
-  const mapStops = (mapCity === 'todas' ? stops : (cities.find((c) => c.id === mapCity)?.stops ?? [])).filter(
-    (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng),
-  );
+  const mapStops = shownDays
+    .flatMap((d) => d.stops)
+    .filter((s) => Number.isFinite(s.lat) && Number.isFinite(s.lng));
   const pins: RouteMapPin[] = [...mapStops]
     .sort((a, b) => a.dayISO.localeCompare(b.dayISO))
     .map((s) => {
@@ -416,49 +409,82 @@ export function PastTrip() {
 
                 {/* álbum: o pai da faixa presa e dos cabeçalhos de dia (o sticky só vale dentro dele) */}
                 <section
-                  ref={albumRef}
                   aria-label="Álbum da viagem por dia"
                   className={styles.album}
                   style={{ ['--bar-h' as string]: `${barHeight}px` }}
                 >
+                  {/*
+                    faixa presa (ajustes-119): a mesma da Agenda do Roteiro (ajustes-103) — cidade + Lista | Mapa
+                    e, embaixo, as pílulas de dia com "Todos", que filtram (não rolam)
+                  */}
                   <div ref={barRef} className={styles.bar}>
-                    {view === 'lista' ? (
-                      <nav aria-label="Ir para o dia" className={styles.dayPills}>
-                        {days.map((d) => (
-                          <button
-                            key={d.dayISO}
-                            type="button"
-                            className={cn(styles.dayPill, activeDay === d.dayISO && styles.dayPillActive)}
-                            aria-current={activeDay === d.dayISO ? 'true' : undefined}
-                            onClick={() => goToDay(d.dayISO)}
-                          >
-                            Dia {d.number} · {formatISOToDisplay(d.dayISO).slice(0, 5)}
-                          </button>
-                        ))}
-                      </nav>
-                    ) : (
-                      <span className="flex-1 text-(length:--text-base) font-semibold text-foreground">Mapa da viagem</span>
+                    <div className="flex items-center gap-2">
+                      {/* select da cidade: igual ao do Roteiro (40px, pino 18px, 16px pela regra do iPhone) */}
+                      <div className="relative min-w-0 flex-1">
+                        <MapPin
+                          className="pointer-events-none absolute top-1/2 left-3 z-10 size-[18px] -translate-y-1/2 text-(--accent-dark)"
+                          aria-hidden="true"
+                        />
+                        <NativeSelect
+                          className="w-full"
+                          selectClassName="h-10 truncate rounded-md bg-background pr-9 pl-9 text-(length:--text-base) font-semibold text-foreground focus-visible:ring-0"
+                          aria-label="Cidade do roteiro"
+                          value={cityFilter}
+                          onChange={(e) => chooseCity(e.target.value)}
+                        >
+                          <NativeSelectOption value="all" aria-label="Todas as cidades">
+                            Todas
+                          </NativeSelectOption>
+                          {cities.map((c) => (
+                            <NativeSelectOption key={c.id} value={c.id}>
+                              {shortCityLabel(c.city)}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                      </div>
+                      <Tabs
+                        name="past-view"
+                        label="Visualização do roteiro"
+                        variant="soft"
+                        compact
+                        value={view}
+                        onChange={(v) => setView(v as 'lista' | 'mapa')}
+                        items={[
+                          { value: 'lista', label: 'Lista', icon: List },
+                          { value: 'mapa', label: 'Mapa', icon: MapIcon },
+                        ]}
+                      />
+                    </div>
+                    {cityDaysList.length > 1 && (
+                      <Tabs
+                        name="past-day"
+                        label="Dia do roteiro"
+                        variant="pill-date"
+                        compact
+                        items={[
+                          { value: 'all', label: 'Todos', ariaLabel: 'Todos os dias' },
+                          ...cityDaysList.map((d) => {
+                            const { monthAbbrev, day } = formatISOToDayPill(d.dayISO);
+                            return {
+                              value: d.dayISO,
+                              label: formatISOToWeekdayDisplay(d.dayISO),
+                              pillTop: monthAbbrev,
+                              pillBottom: day,
+                            };
+                          }),
+                        ]}
+                        value={dayFilter}
+                        onChange={setDayFilter}
+                      />
                     )}
-                    <Tabs
-                      name="past-view"
-                      label="Ver como"
-                      iconOnly
-                      value={view}
-                      onChange={(v) => setView(v as 'lista' | 'mapa')}
-                      items={[
-                        { value: 'lista', label: 'Álbum', icon: List },
-                        { value: 'mapa', label: 'Mapa', icon: MapIcon },
-                      ]}
-                    />
                   </div>
 
                   {view === 'lista' ? (
                     <div id="past-view-panel-lista" role="tabpanel" aria-labelledby="past-view-tab-lista" className={styles.days}>
-                      {days.map((day) => (
+                      {shownDays.map((day) => (
                         <section
                           key={day.dayISO}
                           id={dayId(day.dayISO)}
-                          data-day={day.dayISO}
                           className={styles.day}
                           aria-labelledby={`${dayId(day.dayISO)}-title`}
                         >
@@ -478,10 +504,10 @@ export function PastTrip() {
                                   <div className={styles.placeRow}>
                                     <Icon icon={KIND_ICON[stop.kind]} className={styles.placeIcon} />
                                     {/* só nome e localização (ajustes-118): sem descrição e sem custo (o custo fica na aba Custos) */}
-                                    <p className={styles.placeText}>
+                                    <div className={styles.placeText}>
                                       <h3 className={styles.placeName}>{stop.name}</h3>
                                       <span className={styles.placeWhere}> · {stopLocation(stop, day.city)}</span>
-                                    </p>
+                                    </div>
                                     <button
                                       type="button"
                                       className={styles.addPhoto}
@@ -538,16 +564,9 @@ export function PastTrip() {
                     </div>
                   ) : (
                     <div id="past-view-panel-mapa" role="tabpanel" aria-labelledby="past-view-tab-mapa" className="flex flex-col gap-3">
-                      <Tabs
-                        name="past-map-city"
-                        label="Cidade no mapa"
-                        value={mapCity}
-                        onChange={setMapCity}
-                        items={[{ value: 'todas', label: 'Viagem toda' }, ...cities.map((c) => ({ value: c.id, label: c.city }))]}
-                      />
                       <RouteMap
-                        key={mapCity}
-                        cityLabel={mapCity === 'todas' ? trip.destinationsLabel : mapCity}
+                        key={`${cityFilter}-${dayFilter}`}
+                        cityLabel={selectedCity ? selectedCity.city : trip.destinationsLabel}
                         pins={pins}
                         missingCount={0}
                         showRoute
