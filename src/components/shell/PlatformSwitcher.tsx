@@ -77,6 +77,13 @@ function ToggleButton() {
     if (result.ok) navigate('/inicio');
   }
 
+  /** "depois da viagem" (ajustes-117): o dia seguinte ao fim; a Início mostra "Sua primeira viagem terminou" */
+  function simulateAfterTrip() {
+    const result = trip.simulateAfterTrip();
+    setMenuOpen(false);
+    if (result.ok) navigate('/inicio');
+  }
+
   function simulate() {
     const result = trip.simulateGroupUpdate();
     setMenuOpen(false);
@@ -139,6 +146,9 @@ function ToggleButton() {
         <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateDuringTrip}>
           Simular: durante a viagem
         </button>
+        <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateAfterTrip}>
+          Simular: depois da viagem
+        </button>
         <button type="button" className={menuItemClass} onClick={restart}>
           Recomeçar teste
         </button>
@@ -164,7 +174,8 @@ function ToggleButton() {
  * Toque longo (~800 ms, ajustes-89) abre o menu escondido do moderador, um atalho por parte do
  * teste (ajustes-94): "Simular: uma semana antes da viagem" (os convidados do cenário entram e
  * trazem as novidades), "Simular: durante a viagem" (o app vai pra 15/11/2026, com a viagem
- * acontecendo) e "Recomeçar teste" (zera a viagem, a data simulada e os documentos e volta pra Splash);
+ * acontecendo), "Simular: depois da viagem" (ajustes-117: o dia seguinte ao fim, 28/11/2026, pra
+ * assinatura) e "Recomeçar teste" (zera a viagem, a data simulada, a assinatura e os documentos e volta pra Splash);
  * abaixo de uma linha fina, "Créditos das fotos" (ajustes-101e, saiu do rodapé da Início). O toque
  * curto continua só alternando iOS/Android.
  *

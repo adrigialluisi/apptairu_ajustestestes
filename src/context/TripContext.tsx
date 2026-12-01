@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { destinationForTransport, withTransportDestinations } from '../utils/transportDestination';
+import { addDaysISO, momentBeforeCancel, type SubscriptionChoice, type SubscriptionMoment } from '../utils/subscription';
 import { MOCK_COMPANIONS, findMockCompanion } from '../data/mockCompanions';
 import type { Settlement } from '../utils/settlement';
 import {
@@ -12,6 +13,7 @@ import {
   NO_ANSWERED_PLANS,
   answerPlanId,
   computeUnpinnedLocalDay,
+  getTripEndISO,
   leaveSelection,
   proximityOptionsFor,
   splitDaysByDestination,
@@ -553,6 +555,21 @@ export interface TripContextValue extends TripState {
    * destino com datas.
    */
   simulateDuringTrip: () => { ok: boolean; message: string };
+  /**
+   * Moderador (ajustes-117): "depois da viagem" — põe o app no dia seguinte ao fim da viagem
+   * (28/11/2026 no cenário). `ok: false` sem destino com datas.
+   */
+  simulateAfterTrip: () => { ok: boolean; message: string };
+  /**
+   * "Minha assinatura" (ajustes-117, SIMULAÇÃO: nada é cobrado nem apagado). null = ainda não escolheu;
+   * 'manter' = Memórias depois da 1ª viagem; 'cancelada'. Zera no resetTrip.
+   */
+  subscriptionChoice: SubscriptionChoice;
+  /** em que momento a pessoa cancelou (decide até quando vai o acesso e pra onde o "Desfazer" volta) */
+  subscriptionCancelledFrom: Exclude<SubscriptionMoment, 'cancelada'> | null;
+  keepMemories: () => void;
+  cancelSubscription: () => void;
+  undoCancelSubscription: () => void;
   /** a pessoa saiu da seção: o que era novidade dela deixa de ser (número do menu e selo "Novo") */
   markSectionSeen: (section: UpdateSection) => void;
   /** tocou no card dessa seção em "Novidades na viagem" (ajustes-101h): o card some */
@@ -599,6 +616,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [homeUpdates, setHomeUpdates] = useState<UnseenUpdates>(NO_UPDATES);
   const [groupUpdateNotice, setGroupUpdateNotice] = useState<{ seq: number; message: string; title: string } | null>(null);
   const [simulatedTodayISO, setSimulatedTodayISO] = useState<string | null>(null);
+  const [subscriptionChoice, setSubscriptionChoice] = useState<SubscriptionChoice>(null);
+  const [subscriptionCancelledFrom, setSubscriptionCancelledFrom] =
+    useState<Exclude<SubscriptionMoment, 'cancelada'> | null>(null);
   const [roteiroPart, setRoteiroPart] = useState<RoteiroPart | null>(null);
 
   function dismissMockKeys(keys: string[]) {
@@ -698,6 +718,25 @@ export function TripProvider({ children }: { children: ReactNode }) {
     return { ok: true, message: 'Viagem acontecendo: 15/11' };
   }
 
+  /** o dia seguinte ao último dia da viagem (28/11/2026 no cenário), ajustes-117 */
+  function simulateAfterTrip(): { ok: boolean; message: string } {
+    const end = getTripEndISO(destinations);
+    if (!end) return { ok: false, message: 'Cadastre os destinos e as datas primeiro' };
+    setSimulatedTodayISO(addDaysISO(end, 1));
+    return { ok: true, message: 'Viagem terminada' };
+  }
+
+  function cancelSubscription() {
+    // guarda o momento de antes, pra data de acesso e pro "Desfazer cancelamento"
+    setSubscriptionCancelledFrom(momentBeforeCancel({ destinations, subscriptionChoice }, simulatedTodayISO));
+    setSubscriptionChoice('cancelada');
+  }
+
+  function undoCancelSubscription() {
+    setSubscriptionChoice(subscriptionCancelledFrom === 'memorias' ? 'manter' : null);
+    setSubscriptionCancelledFrom(null);
+  }
+
   /*
     Lugar ou evento saiu do roteiro (desmarcado em Sugestões, removido da lista,
     convidado simulado saiu…): as fotos ligadas a ele NÃO somem — só o vínculo
@@ -759,6 +798,12 @@ export function TripProvider({ children }: { children: ReactNode }) {
       setRoteiroPart,
       simulateGroupUpdate: () => simulateGroupUpdate(),
       simulateDuringTrip,
+      simulateAfterTrip,
+      subscriptionChoice,
+      subscriptionCancelledFrom,
+      keepMemories: () => setSubscriptionChoice('manter'),
+      cancelSubscription,
+      undoCancelSubscription,
       markSectionSeen: (section) =>
         setUnseenUpdates((prev) => (prev[section].length === 0 ? prev : { ...prev, [section]: [] })),
       dismissHomeUpdate: (section) =>
@@ -1091,6 +1136,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
         setHomeUpdates(NO_UPDATES);
         setGroupUpdateNotice(null);
         setSimulatedTodayISO(null);
+        setSubscriptionChoice(null);
+        setSubscriptionCancelledFrom(null);
         setRoteiroPart(null);
         setName('');
         setDestinations([]);
@@ -1152,6 +1199,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
       groupUpdateNotice,
       simulatedTodayISO,
       roteiroPart,
+      subscriptionChoice,
+      subscriptionCancelledFrom,
     ],
   );
 

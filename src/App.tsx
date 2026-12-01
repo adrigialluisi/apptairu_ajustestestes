@@ -13,6 +13,7 @@ import { Itinerary } from './screens/Itinerary';
 import { LocalTips } from './screens/LocalTips';
 import { Central } from './screens/Central';
 import { Documents } from './screens/Documents';
+import { Subscription } from './screens/Subscription';
 import { PhotoCredits } from './screens/PhotoCredits';
 import { Costs } from './screens/Costs';
 import { PastTrip } from './screens/PastTrip';
@@ -85,6 +86,7 @@ export function App() {
                   <Route path="/roteiro/dicas/:destinationId" element={<LocalTips />} />
                   <Route path="/custos" element={<Costs />} />
                   <Route path="/documentos" element={<Documents />} />
+                  <Route path="/assinatura" element={<Subscription />} />
                   {/* créditos de todas as fotos (ajustes-99c), sem menu fixo, aberto pelo rodapé da Início */}
                   <Route path="/creditos" element={<PhotoCredits />} />
                   <Route path="/viagem-passada/:id" element={<PastTrip />} />

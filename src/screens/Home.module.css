@@ -326,6 +326,11 @@
   color: var(--error);
 }
 
+/* assinatura cancelada (ajustes-117): --warning 5.89:1 no branco, sempre com o ícone */
+.subscriptionRowWarning {
+  color: var(--warning);
+}
+
 .documentsRowChevron {
   color: var(--muted);
   font-size: 18px;

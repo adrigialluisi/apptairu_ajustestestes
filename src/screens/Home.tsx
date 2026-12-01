@@ -1,5 +1,5 @@
-import { Bell, CalendarDays, FileText, Luggage, TriangleAlert, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Bell, CalendarClock, CalendarDays, CreditCard, FileText, Luggage, TriangleAlert, User } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../components/shell/Button';
@@ -30,6 +30,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { EXAMPLE_PAST_TRIPS, type ExamplePastTrip } from '../data/examplePastTrips';
 import type { ItineraryNavState } from './Itinerary';
+import { CancelSubscriptionDialog } from '../components/subscription/CancelSubscriptionDialog';
+import { SaveToast } from '../components/shell/SaveToast';
+import { useSaveToast } from '../hooks/useSaveToast';
+import { PRICING } from '../data/pricing';
+import { brl, homeSubtitle, perMonth, shortDate, subscriptionState } from '../utils/subscription';
 import styles from './Home.module.css';
 
 function TripHeroCard({
@@ -129,20 +134,30 @@ const ALERT_ORDER: ExpiryStatus['kind'][] = ['expired', 'before-trip-end', 'near
  * manda push de verdade, então o aviso aparece aqui, onde a pessoa cai ao
  * abrir o app.
  */
-function DocumentAlerts({ documents, tripEndISO }: { documents: PersonalDocument[]; tripEndISO: string | null }) {
+function DocumentAlerts({
+  documents,
+  tripEndISO,
+  extra,
+}: {
+  documents: PersonalDocument[];
+  tripEndISO: string | null;
+  /** aviso que não é de documento, no topo da lista (ajustes-117: o fim da 1ª viagem grátis) */
+  extra?: ReactNode;
+}) {
   const navigate = useNavigate();
   const alerts = documents
     .filter((d) => needsAttention(d, tripEndISO))
     .map((doc) => ({ doc, status: expiryStatus(doc, tripEndISO) }))
     .sort((a, b) => ALERT_ORDER.indexOf(a.status.kind) - ALERT_ORDER.indexOf(b.status.kind));
 
-  if (alerts.length === 0) return null;
+  if (alerts.length === 0 && !extra) return null;
 
   return (
     <section className={styles.alerts} aria-labelledby="home-alerts-title">
       <h2 id="home-alerts-title" className={styles.sectionTitle}>
         Avisos
       </h2>
+      {extra}
       {alerts.slice(0, MAX_ALERTS).map(({ doc, status }) => {
         const isCritical = status.kind === 'expired' || status.kind === 'before-trip-end';
         const dateLabel =
@@ -333,6 +348,33 @@ export function Home() {
   const tripEndISO = getTripEndISO(trip.destinations);
   const today = getTripToday(trip.destinations, trip.simulatedTodayISO);
 
+  /* Minha assinatura (ajustes-117, SIMULAÇÃO): o momento, a linha abaixo de Meus documentos, o card do
+     fim da 1ª viagem e o aviso durante a viagem */
+  const subscription = subscriptionState(
+    {
+      destinations: trip.destinations,
+      subscriptionChoice: trip.subscriptionChoice,
+      subscriptionCancelledFrom: trip.subscriptionCancelledFrom,
+    },
+    trip.simulatedTodayISO,
+  );
+  const toast = useSaveToast();
+  const [notContinuing, setNotContinuing] = useState(false);
+  const subscriptionAlert =
+    today && subscription.moment === 'primeira-gratis' && subscription.tripEndISO ? (
+      <button type="button" className={`${styles.alertRow} ${styles.alertRowSoon}`} onClick={() => navigate('/assinatura')}>
+        <span className={styles.alertIcon} aria-hidden="true"><Icon icon={CalendarClock} /></span>
+        <span className={styles.alertText}>
+          <span className={styles.alertTitle}>
+            Sua viagem termina em {shortDate(subscription.tripEndISO)}. Depois, guardar suas memórias custa{' '}
+            {brl(PRICING.memoriesMonthlyBRL)} por mês.
+          </span>
+          <span className={styles.alertMeta}>Ver assinatura</span>
+        </span>
+        <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
+      </button>
+    ) : null;
+
   /** "Ver o dia de hoje" (ajustes-94; botão principal desde o 101e): Agenda, na cidade e no dia de hoje */
   function openToday() {
     if (!today) return;
@@ -363,9 +405,37 @@ export function Home() {
         <h1 className={styles.greetingTitle}>Olá! 👋</h1>
       </div>
 
+      {/* fim da 1ª viagem (ajustes-117, "Simular: depois da viagem"): no topo, acima de Avisos */}
+      {subscription.moment === 'escolher' && (
+        <Card asChild className="gap-3 border-primary px-4">
+          <section aria-labelledby="home-first-trip-ended">
+          <h2 id="home-first-trip-ended" className="m-0 text-(length:--text-lg) font-semibold text-foreground">
+            Sua primeira viagem terminou
+          </h2>
+          <p className="m-0 text-(length:--text-base) text-foreground">
+            Quer manter suas fotos, recordações e reservas guardadas? Custa {brl(PRICING.memoriesMonthlyBRL)} por mês.
+          </p>
+          <div className="flex flex-col gap-2">
+            <Button
+              fullWidth
+              onClick={() => {
+                trip.keepMemories();
+                toast.show('Memórias mantidas');
+              }}
+            >
+              Manter por {perMonth(PRICING.memoriesMonthlyBRL)}
+            </Button>
+            <Button variant="secondary" fullWidth onClick={() => setNotContinuing(true)}>
+              Não quero continuar
+            </Button>
+          </div>
+          </section>
+        </Card>
+      )}
+
       <GroupUpdates trip={trip} />
 
-      <DocumentAlerts documents={docs.documents} tripEndISO={tripEndISO} />
+      <DocumentAlerts documents={docs.documents} tripEndISO={tripEndISO} extra={subscriptionAlert} />
 
       {hasActiveTrip && (
         <div className={styles.heroGroup}>
@@ -405,6 +475,20 @@ export function Home() {
           </span>
           <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
         </button>
+        {/* Minha assinatura (ajustes-117): igual a Meus documentos; cancelada, em --warning com ícone */}
+        <button type="button" className={styles.documentsRow} onClick={() => navigate('/assinatura')}>
+          <span className={styles.documentsRowIcon} aria-hidden="true"><Icon icon={CreditCard} /></span>
+          <span className={styles.documentsRowText}>
+            <span className={styles.documentsRowLabel}>Minha assinatura</span>
+            <span
+              className={`${styles.documentsRowSubtitle} ${subscription.moment === 'cancelada' ? styles.subscriptionRowWarning : ''}`}
+            >
+              {subscription.moment === 'cancelada' && <><Icon icon={TriangleAlert} />{' '}</>}
+              {homeSubtitle(subscription)}
+            </span>
+          </span>
+          <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
+        </button>
       </div>
 
       {/*
@@ -415,6 +499,10 @@ export function Home() {
         viagem" continua o principal. "Créditos das fotos" foi pro menu do ícone do dispositivo.
       */}
       <div className={styles.actions}>
+        {/* toast "Memórias mantidas" (ajustes-117): logo acima da barra fixa do rodapé */}
+        <div className="absolute inset-x-0 bottom-full h-0">
+          <SaveToast visible={toast.visible} message={toast.message} onDone={toast.hide} />
+        </div>
         {hasActiveTrip ? (
           <>
             {today ? (
@@ -446,6 +534,17 @@ export function Home() {
         sem viagem, o botão principal vai direto). "Cancelar" é o padrão — o Radix põe o foco nele ao
         abrir; "Começar nova viagem" é o destrutivo (branco no --destructive 6.57:1, hover --accent-dark 9.67:1).
       */}
+      <CancelSubscriptionDialog
+        open={notContinuing}
+        onOpenChange={setNotContinuing}
+        mode="nao-continuar"
+        accessUntilISO={null}
+        onConfirm={() => {
+          trip.cancelSubscription();
+          setNotContinuing(false);
+        }}
+      />
+
       <AlertDialog open={confirmingNewTrip} onOpenChange={setConfirmingNewTrip}>
         <AlertDialogContent>
           <AlertDialogHeader>
