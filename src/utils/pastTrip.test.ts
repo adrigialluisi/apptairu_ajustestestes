@@ -8,8 +8,6 @@ import assert from 'node:assert/strict';
 import { EXAMPLE_PAST_TRIPS, getExamplePastTrip } from '../data/examplePastTrips.ts';
 import {
   allStops,
-  brlDiffSentence,
-  compareBRL,
   pastTripRate,
   toBRLAtTrip,
   nightsOf,
@@ -21,7 +19,6 @@ import {
   tripCostSummary,
   tripTotalCost,
 } from './pastTrip.ts';
-import { toBRL as moneyToBRL } from './money.ts';
 
 test('total e por pessoa da viagem de exemplo Lisboa + Porto', () => {
   const trip = getExamplePastTrip('exemplo-2');
@@ -114,35 +111,12 @@ test('cotação da época: Aniversário de 30 anos em EUR a R$ 5,8003 (PTAX, mai
   assert.equal(pastTripRate('nao-existe'), null);
 });
 
-test('total em reais na época e com a cotação fixa do app, e a diferença', () => {
+test('total em reais pela cotação da época', () => {
   const trip = getExamplePastTrip('exemplo-2');
   assert.ok(trip);
   const rate = pastTripRate('exemplo-2');
   assert.ok(rate);
   const { total } = tripTotalCost(trip);
-  const c = compareBRL(total, rate);
-  assert.ok(c);
-  assert.ok(Math.abs(c.thenBRL - total * 5.8003) < 1e-6);
   assert.ok(Math.abs(toBRLAtTrip(total, rate) - total * 5.8003) < 1e-6);
-  const now = moneyToBRL(total, 'EUR');
-  assert.ok(now !== null && Math.abs(c.nowBRL - now) < 1e-6);
-  assert.ok(Math.abs(c.diffBRL - (c.nowBRL - c.thenBRL)) < 1e-6);
-  assert.ok(Math.abs(c.diffPct - (c.diffBRL / c.thenBRL) * 100) < 1e-9);
-  assert.equal(c.nowAsOf, '02/10/2026');
-});
-
-test('frase da diferença muda com o sinal', () => {
-  const rate = { currency: 'EUR', rateBRL: 5.8003, periodLabel: 'maio/2026', sourceLabel: 'PTAX' };
-  const c = compareBRL(1000, rate);
-  assert.ok(c);
-  const nbsp = (s: string) => s.replace(/\u00a0/g, ' ');
-  // a mais
-  assert.equal(nbsp(brlDiffSentence({ ...c, diffBRL: 675.11, diffPct: 1.143 })), 'A mesma viagem custaria R$ 675,11 a mais (+1,1%)');
-  // a menos
-  assert.equal(nbsp(brlDiffSentence({ ...c, diffBRL: -120.5, diffPct: -2.34 })), 'A mesma viagem custaria R$ 120,50 a menos (−2,3%)');
-  // igual (menos de R$ 1)
-  assert.equal(brlDiffSentence({ ...c, diffBRL: 0.4, diffPct: 0.01 }), 'Custaria praticamente o mesmo hoje.');
-  // o sinal real da cotação de hoje: o euro subiu desde maio
-  assert.ok(c.diffBRL > 0);
-  assert.match(brlDiffSentence(c), /a mais/);
+  assert.equal(toBRLAtTrip(total, rate).toFixed(2), '59046.47');
 });

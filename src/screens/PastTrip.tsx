@@ -14,7 +14,6 @@ import { cn } from '@/lib/utils';
 import { AppBar } from '../components/shell/AppBar';
 import { Button } from '../components/shell/Button';
 import { Icon } from '../components/shell/Icon';
-import { Switch } from '../components/shell/Switch';
 import { ScreenShell } from '../components/shell/ScreenShell';
 import { Tabs } from '../components/shell/Tabs';
 import { RouteMap, type RouteMapPin } from '../components/itinerary/RouteMap';
@@ -33,11 +32,9 @@ import { useMemories } from '../context/MemoriesContext';
 import { usePlaceThumbnail } from '../hooks/usePlaceThumbnail';
 import { formatISOToDayPill, formatISOToDisplay, formatISOToShortDay, formatISOToWeekdayDisplay } from '../utils/dateMask';
 import { shortCityLabel } from '../utils/cityLabel';
-import { formatMoney, formatRate, RATES_AS_OF, RATES_SOURCE_LABEL } from '../utils/money';
+import { formatMoney, formatRate } from '../utils/money';
 import { joinPt } from '../utils/retrospective';
 import {
-  brlDiffSentence,
-  compareBRL,
   dayNumberOf,
   pastTripRate,
   reservationCost,
@@ -144,8 +141,6 @@ export function PastTrip() {
   const { recaps } = useMemories();
   const savedRecap = id ? recaps[id] : undefined;
   const [playing, setPlaying] = useState(false);
-  /** aba Custos (ajustes-120): mostrar cada valor em reais pela cotação da época — estado da tela, não vai pra URL */
-  const [showBRL, setShowBRL] = useState(false);
   // Reservas (ajustes-112): o toque numa linha abre a folha do ajustes-110
   const [detail, setDetail] = useState<{ open: boolean; reservation: PastTripReservation | null }>({
     open: false,
@@ -180,12 +175,11 @@ export function PastTrip() {
   const totals = tripTotalCost(trip);
   const reservations = [...(trip.reservations ?? [])].sort((a, b) => a.startISO.localeCompare(b.startISO));
   const maxKindTotal = Math.max(...costs.byKind.map((k) => k.total), 1);
-  // em reais (ajustes-120): cotação da época da viagem (pastTripRates.json) × a cotação fixa do app, com data
+  // em reais (ajustes-120): cotação da época da viagem (pastTripRates.json), sempre junto do euro
   const rate = pastTripRate(trip.id);
-  const brl = rate ? compareBRL(totals.total, rate) : null;
-  /** com o interruptor ligado, o valor em reais pela cotação da época, logo abaixo do euro */
+  /** o valor em reais pela cotação da época, logo abaixo do euro (lugar grátis: nada) */
   const atTrip = (amountEUR: number) =>
-    showBRL && rate && amountEUR > 0 ? (
+    rate && amountEUR > 0 ? (
       <span className="block text-(length:--text-sm) font-normal text-muted-foreground tabular-nums">
         <span className="visually-hidden">na época: </span>
         {formatMoney(toBRLAtTrip(amountEUR, rate), 'BRL')}
@@ -635,50 +629,22 @@ export function PastTrip() {
                     <Icon icon={Wallet} /> Quanto custou
                   </h2>
                   <p className="m-0 text-(length:--text-xl) font-semibold text-foreground">{eur(totals.total)}</p>
+                  {/* em reais (ajustes-120): o total pela cotação da época, em destaque, e só a cotação embaixo */}
+                  {rate && (
+                    <>
+                      <p className="m-0 text-(length:--text-lg) font-semibold text-foreground tabular-nums">
+                        <span className="visually-hidden">Em reais, na época da viagem: </span>
+                        {formatMoney(toBRLAtTrip(totals.total, rate), 'BRL')}
+                      </p>
+                      <p className="m-0 text-(length:--text-sm) text-muted-foreground">
+                        {oneUnit(rate.currency)} = {formatRate(rate.rateBRL, 'BRL')}
+                      </p>
+                    </>
+                  )}
                   <p className="m-0 text-(length:--text-sm) text-muted-foreground">
                     {eur(totals.perPerson)} por pessoa ({trip.travelers} pessoas)
                   </p>
                 </div>
-                {/* em reais (ajustes-120): na época da viagem × cotação fixa do app, sempre com a data — nunca "hoje" solto */}
-                {rate && brl && (
-                  <section className="flex flex-col gap-3 rounded-md border border-border p-3" aria-labelledby="past-brl-title">
-                    <h3 id="past-brl-title" className="m-0 text-(length:--text-sm) font-semibold tracking-wide text-muted-foreground uppercase">
-                      Em reais
-                    </h3>
-                    <dl className="m-0 flex flex-col gap-3">
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <dt className="text-(length:--text-base) text-foreground">Na época da viagem</dt>
-                          <dd className="m-0 font-semibold text-foreground tabular-nums">{formatMoney(brl.thenBRL, 'BRL')}</dd>
-                        </div>
-                        <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-                          {oneUnit(rate.currency)} = {formatRate(rate.rateBRL, 'BRL')} · média de {rate.periodLabel} ({rate.sourceLabel})
-                        </p>
-                      </div>
-                      <div className="flex flex-col gap-0.5">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <dt className="text-(length:--text-base) text-foreground">Com a cotação de {brl.nowAsOf}</dt>
-                          <dd className="m-0 font-semibold text-foreground tabular-nums">{formatMoney(brl.nowBRL, 'BRL')}</dd>
-                        </div>
-                        <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-                          {oneUnit(rate.currency)} = {formatRate(brl.nowRateBRL, 'BRL')} ({RATES_SOURCE_LABEL})
-                        </p>
-                      </div>
-                    </dl>
-                    <p className="m-0 text-(length:--text-base) font-medium text-foreground">{brlDiffSentence(brl)}</p>
-                    <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-                      Por pessoa: {formatMoney(toBRLAtTrip(totals.perPerson, rate), 'BRL')} na época
-                    </p>
-                  </section>
-                )}
-                {rate && (
-                  <Switch
-                    label="Mostrar os valores em reais (cotação da época)"
-                    labelPosition="start"
-                    checked={showBRL}
-                    onChange={setShowBRL}
-                  />
-                )}
                 {/* roteiro × reservas (ajustes-112): os ingressos estão nas paradas, não somam de novo */}
                 <ul className="m-0 flex list-none flex-col gap-1 p-0 text-(length:--text-base)">
                   <li className="flex items-baseline justify-between gap-2">
@@ -762,9 +728,7 @@ export function PastTrip() {
                   ))}
                 </div>
                 <p className="m-0 text-(length:--text-sm) text-muted-foreground">
-                  Valores ilustrativos deste exemplo, pagos em euro. No app de verdade, cada gasto seria convertido pela cotação do
-                  dia em que foi pago; aqui, uma cotação média da viagem. A cotação de {RATES_AS_OF} é fixa: o app não tem câmbio ao
-                  vivo.
+                  Valores ilustrativos deste exemplo, pagos em euro.
                 </p>
               </Card>
             )}
