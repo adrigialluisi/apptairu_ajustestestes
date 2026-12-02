@@ -643,6 +643,7 @@ export function PastTrip() {
                   )}
                   <p className="m-0 text-(length:--text-sm) text-muted-foreground">
                     {eur(totals.perPerson)} por pessoa ({trip.travelers} pessoas)
+                    {atTrip(totals.perPerson)}
                   </p>
                 </div>
                 {/* roteiro × reservas (ajustes-112): os ingressos estão nas paradas, não somam de novo */}
