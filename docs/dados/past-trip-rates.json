@@ -1,0 +1,6 @@
+{
+  "note": "Cotação do euro na época da viagem de exemplo Aniversário de 30 anos (10 a 18/05/2026): média da PTAX de fechamento do Banco Central nos dias úteis 11 a 18/05/2026 (5,7678 · 5,7453 · 5,7510 · 5,8155 · 5,8883 · 5,8341). Conferido em 02/dez/2026.",
+  "trips": {
+    "exemplo-2": { "currency": "EUR", "rateBRL": 5.8003, "periodLabel": "maio/2026", "sourceLabel": "PTAX de fechamento, Banco Central do Brasil" }
+  }
+}

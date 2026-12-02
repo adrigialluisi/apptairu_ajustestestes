@@ -10,7 +10,8 @@ import {
   type PastTripStopKind,
 } from '../data/examplePastTrips';
 import { haversineKm } from './geo';
-import { formatMoney } from './money';
+import pastTripRates from '../data/pastTripRates.json';
+import { formatMoney, RATES_AS_OF, toBRL } from './money';
 import { daysBetween } from './itinerary';
 
 export { haversineKm };
@@ -243,4 +244,59 @@ export function reservationDates(r: PastTripReservation): string {
   if (r.endISO && r.endISO !== r.startISO) parts.push(`chega ${dm(r.endISO)}`);
   if (r.time) parts.push(r.time);
   return parts.join(' · ');
+}
+
+// ---------- custos em reais: na época da viagem × cotação fixa do app (docs/ajustes-120-...md) ----------
+
+export interface PastTripRate {
+  currency: string;
+  /** R$ por 1 unidade da moeda, média da época da viagem */
+  rateBRL: number;
+  periodLabel: string;
+  sourceLabel: string;
+}
+
+const PAST_TRIP_RATES: Record<string, PastTripRate> = pastTripRates.trips;
+
+/** Cotação da época de uma viagem passada (src/data/pastTripRates.json); null se não houver. */
+export function pastTripRate(tripId: string): PastTripRate | null {
+  return PAST_TRIP_RATES[tripId] ?? null;
+}
+
+/** valor na moeda da viagem → R$ pela cotação da época */
+export function toBRLAtTrip(amount: number, rate: PastTripRate): number {
+  return amount * rate.rateBRL;
+}
+
+export interface BRLComparison {
+  /** total em R$ pela cotação da época */
+  thenBRL: number;
+  /** total em R$ pela cotação fixa do app (RATES_AS_OF) — nunca chamar de "hoje" sem a data */
+  nowBRL: number;
+  /** R$ por 1 unidade da moeda na cotação do app */
+  nowRateBRL: number;
+  /** nowBRL − thenBRL */
+  diffBRL: number;
+  /** diferença em % do valor na época */
+  diffPct: number;
+  /** a data da cotação do app, "02/10/2026" */
+  nowAsOf: string;
+}
+
+/** Total na época × total com a cotação fixa do app. null se a moeda não tiver cotação no app. */
+export function compareBRL(amount: number, rate: PastTripRate): BRLComparison | null {
+  const nowRateBRL = toBRL(1, rate.currency);
+  if (nowRateBRL === null) return null;
+  const thenBRL = toBRLAtTrip(amount, rate);
+  const nowBRL = amount * nowRateBRL;
+  const diffBRL = nowBRL - thenBRL;
+  return { thenBRL, nowBRL, nowRateBRL, diffBRL, diffPct: thenBRL > 0 ? (diffBRL / thenBRL) * 100 : 0, nowAsOf: RATES_AS_OF };
+}
+
+/** "A mesma viagem custaria R$ 675,11 a mais (+1,1%)" · "… a menos (−2,3%)" · menos de R$ 1: "Custaria praticamente o mesmo hoje." */
+export function brlDiffSentence(c: BRLComparison): string {
+  if (Math.abs(c.diffBRL) < 1) return 'Custaria praticamente o mesmo hoje.';
+  const pct = Math.abs(c.diffPct).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const up = c.diffBRL > 0;
+  return `A mesma viagem custaria ${formatMoney(Math.abs(c.diffBRL), 'BRL')} a ${up ? 'mais' : 'menos'} (${up ? '+' : '−'}${pct}%)`;
 }
