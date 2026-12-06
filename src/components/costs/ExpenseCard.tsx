@@ -17,7 +17,8 @@ export const expenseCardId = (expenseId: string) => `gasto-${expenseId}`;
 interface ExpenseCardProps {
   entry: CostEntry;
   members: Member[];
-  onEdit: () => void;
+  /** sem onEdit: só leitura (visão da convidada, ajustes-121) */
+  onEdit?: () => void;
   /** veio na simulação "uma semana antes da viagem" e ainda não foi visto (ajustes-89) */
   isNew?: boolean;
   /** comprovantes do gasto: foto da nota vira miniatura que abre em tela cheia (ajustes-90) */
@@ -73,14 +74,16 @@ export function ExpenseCard({ entry, members, onEdit, isNew = false, attachments
             <Icon icon={Users} /> Lançado por {payer.split(' ')[0]}
           </Badge>
         )}
-        <button
-          type="button"
-          className={styles.editButton}
-          onClick={onEdit}
-          aria-label={`Editar ${entry.description}`}
-        >
-          Editar
-        </button>
+        {onEdit && (
+          <button
+            type="button"
+            className={styles.editButton}
+            onClick={onEdit}
+            aria-label={`Editar ${entry.description}`}
+          >
+            Editar
+          </button>
+        )}
       </div>
     </article>
     </Card>

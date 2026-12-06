@@ -14,7 +14,7 @@ import styles from './TransportItemCard.module.css';
 
 interface TransportItemCardProps {
   item: TransportItem;
-  onEdit: () => void;
+  onEdit?: () => void;
 }
 
 /** Localizador em destaque com "Copiar" (ajustes-86) — é o que se procura na hora do check-in */
@@ -66,9 +66,12 @@ export function TransportItemCard({ item, onEdit }: TransportItemCardProps) {
           <span className="visually-hidden">{transportTypeLabel(item.type)}: </span>
           {route || title}
         </span>
-        <button type="button" className={styles.editButton} onClick={onEdit}>
-          Editar
-        </button>
+        {/* sem onEdit (visão da convidada, ajustes-121): só leitura */}
+        {onEdit && (
+          <button type="button" className={styles.editButton} onClick={onEdit}>
+            Editar
+          </button>
+        )}
       </div>
       {route && <p className={styles.company}>{title}</p>}
       {item.type === 'voo' && item.locator && <LocatorRow locator={item.locator} />}

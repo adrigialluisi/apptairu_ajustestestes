@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import type { Attachment } from './TripContext';
+import { useTrip, type Attachment, type Viewer } from './TripContext';
 
 export type PersonalDocType =
   | 'passaporte' | 'rg' | 'cnh' | 'pid' | 'visto' | 'vacina' | 'seguro-anual' | 'outro';
@@ -50,29 +50,37 @@ interface DocumentsContextValue {
 const DocumentsContext = createContext<DocumentsContextValue | undefined>(undefined);
 
 export function DocumentsProvider({ children }: { children: ReactNode }) {
-  const [documents, setDocuments] = useState<PersonalDocument[]>([]);
+  /*
+    Documento é da pessoa, não da viagem (ajustes-54). Desde o ajustes-121 ("Ver como convidado"),
+    uma lista por quem está olhando: a da organizadora e a da Marina (começa vazia). A tela mostra a
+    do viewer atual; "Recomeçar teste" limpa as duas. "Nova viagem" continua não apagando nenhuma.
+  */
+  const { viewer } = useTrip();
+  const [byViewer, setByViewer] = useState<Record<Viewer, PersonalDocument[]>>({ organizadora: [], convidado: [] });
+  const documents = byViewer[viewer];
 
-  const value = useMemo<DocumentsContextValue>(
-    () => ({
+  const value = useMemo<DocumentsContextValue>(() => {
+    const update = (fn: (prev: PersonalDocument[]) => PersonalDocument[]) =>
+      setByViewer((all) => ({ ...all, [viewer]: fn(all[viewer]) }));
+    return {
       documents,
       saveDocument: (doc) =>
-        setDocuments((prev) => {
+        update((prev) => {
           const exists = prev.some((d) => d.id === doc.id);
           return exists ? prev.map((d) => (d.id === doc.id ? doc : d)) : [...prev, doc];
         }),
       removeDocument: (id) =>
-        setDocuments((prev) => {
+        update((prev) => {
           prev.find((d) => d.id === id)?.attachments.forEach((a) => URL.revokeObjectURL(a.url));
           return prev.filter((d) => d.id !== id);
         }),
       clearDocuments: () =>
-        setDocuments((prev) => {
-          prev.forEach((d) => d.attachments.forEach((a) => URL.revokeObjectURL(a.url)));
-          return [];
+        setByViewer((all) => {
+          [...all.organizadora, ...all.convidado].forEach((d) => d.attachments.forEach((a) => URL.revokeObjectURL(a.url)));
+          return { organizadora: [], convidado: [] };
         }),
-    }),
-    [documents],
-  );
+    };
+  }, [documents, viewer]);
 
   return <DocumentsContext.Provider value={value}>{children}</DocumentsContext.Provider>;
 }

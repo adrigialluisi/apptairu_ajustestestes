@@ -136,14 +136,25 @@ export function Costs() {
     show('Gasto salvo');
   }
 
+  /*
+    Visão da convidada (ajustes-121): gasto lançado por outra pessoa e custo que vem de Reservas
+    ficam só leitura. Gasto sem `createdBy` (antigo) conta como de quem pagou.
+  */
+  function canEdit(entry: CostEntry): boolean {
+    if (trip.viewer !== 'convidado') return true;
+    if (entry.origin === 'central') return false;
+    const expense = trip.expenses.find((e) => e.id === entry.id);
+    return (expense?.createdBy ?? expense?.paidBy) === YOU;
+  }
+
   function renderEntry(entry: CostEntry) {
-    if (editingId !== entry.id) {
+    if (editingId !== entry.id || !canEdit(entry)) {
       return (
         <ExpenseCard
           key={entry.id}
           entry={entry}
           members={members}
-          onEdit={() => setEditingId(entry.id)}
+          onEdit={canEdit(entry) ? () => setEditingId(entry.id) : undefined}
           isNew={trip.unseenUpdates.custos.includes(entry.id)}
           attachments={trip.expenses.find((e) => e.id === entry.id)?.attachments}
         />

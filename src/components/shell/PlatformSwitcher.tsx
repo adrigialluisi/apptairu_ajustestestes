@@ -91,6 +91,24 @@ function ToggleButton() {
     if (result.ok) navigate('/inicio');
   }
 
+  /**
+   * "Ver como convidado" (ajustes-121): roda a simulação do grupo antes, se faltar, troca a
+   * perspectiva pra Marina e vai pra Início com o toast (a Início mostra o `toast` do state).
+   */
+  function enterGuestView() {
+    const result = trip.enterGuestView();
+    setMenuOpen(false);
+    if (result.ok) navigate('/inicio', { state: { toast: 'Vendo como Marina (convidada)' } });
+  }
+
+  function exitGuestView() {
+    trip.exitGuestView();
+    setMenuOpen(false);
+    navigate('/inicio', { state: { toast: 'Vendo como organizadora' } });
+  }
+
+  const isGuest = trip.viewer === 'convidado';
+
   /** "Créditos das fotos" (ajustes-101e; era o link do rodapé da Início): a tela /creditos, sem mudança */
   function openCredits() {
     setMenuOpen(false);
@@ -140,15 +158,27 @@ function ToggleButton() {
       </PopoverAnchor>
       <PopoverContent align="end" collisionPadding={16} className="w-64 gap-1 rounded-xl p-2" aria-label="Moderador">
         <p className="m-0 px-3 pt-1 pb-1 text-(length:--text-sm) font-semibold text-muted-foreground">Moderador</p>
-        <button type="button" className={menuItemClass} disabled={simulateHint !== null} onClick={simulate}>
-          Simular: uma semana antes da viagem
-        </button>
-        <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateDuringTrip}>
-          Simular: durante a viagem
-        </button>
-        <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateAfterTrip}>
-          Simular: depois da viagem
-        </button>
+        {isGuest ? (
+          // visão do convidado (ajustes-121): só voltar, recomeçar e os créditos
+          <button type="button" className={menuItemClass} onClick={exitGuestView}>
+            Voltar como organizadora
+          </button>
+        ) : (
+          <>
+            <button type="button" className={menuItemClass} disabled={simulateHint !== null} onClick={simulate}>
+              Simular: uma semana antes da viagem
+            </button>
+            <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateDuringTrip}>
+              Simular: durante a viagem
+            </button>
+            <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateAfterTrip}>
+              Simular: depois da viagem
+            </button>
+            <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={enterGuestView}>
+              Ver como convidado
+            </button>
+          </>
+        )}
         <button type="button" className={menuItemClass} onClick={restart}>
           Recomeçar teste
         </button>
@@ -175,14 +205,15 @@ function ToggleButton() {
  * teste (ajustes-94): "Simular: uma semana antes da viagem" (os convidados do cenário entram e
  * trazem as novidades), "Simular: durante a viagem" (o app vai pra 15/11/2026, com a viagem
  * acontecendo), "Simular: depois da viagem" (ajustes-117: o dia seguinte ao fim, 28/11/2026, pra
- * assinatura) e "Recomeçar teste" (zera a viagem, a data simulada, a assinatura e os documentos e volta pra Splash);
+ * assinatura), "Ver como convidado" (ajustes-121: a mesma viagem pelos olhos da Marina; nessa visão o
+ * menu mostra só "Voltar como organizadora", "Recomeçar teste" e os créditos) e "Recomeçar teste" (zera a viagem, a data simulada, a assinatura e os documentos e volta pra Splash);
  * abaixo de uma linha fina, "Créditos das fotos" (ajustes-101e, saiu do rodapé da Início). O toque
  * curto continua só alternando iOS/Android.
  *
  * Por padrão fica fixo no canto superior direito de toda tela (`inline`
  * ausente) — é assim que Splash e as telas com `AppBar` continuam
  * mostrando ele. A Início usa `inline`, encaixando o botão dentro do
- * próprio `<header>`, lado a lado com a logo e o ícone de perfil.
+ * próprio `<header>`, ao lado da logo (o ícone de perfil saiu em 06/dez/2026).
  */
 export function PlatformSwitcher({ inline = false }: PlatformSwitcherProps) {
   if (inline) return <ToggleButton />;

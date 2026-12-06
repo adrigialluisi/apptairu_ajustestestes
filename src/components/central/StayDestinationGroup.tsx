@@ -23,6 +23,8 @@ export function StayDestinationGroup({ destination }: StayDestinationGroupProps)
   // destino sem item não abre formulário vazio (ajustes-85): o formulário só abre ao tocar em "Adicionar"
   const [editingId, setEditingId] = useState<string | 'new' | null>(null);
   const dates = formatDestinationDates(destination);
+  // visão da convidada (ajustes-121): só leitura
+  const readOnly = trip.viewer === 'convidado';
 
   return (
     <div className={styles.group}>
@@ -50,7 +52,7 @@ export function StayDestinationGroup({ destination }: StayDestinationGroupProps)
             }}
           />
         ) : (
-          <StayItemCard key={item.id} item={item} onEdit={() => setEditingId(item.id)} />
+          <StayItemCard key={item.id} item={item} onEdit={readOnly ? undefined : () => setEditingId(item.id)} />
         ),
       )}
 
@@ -66,9 +68,11 @@ export function StayDestinationGroup({ destination }: StayDestinationGroupProps)
         />
       )}
 
-      {editingId === null && items.length === 0 && <p className={styles.empty}>Nenhuma hospedagem ainda</p>}
+      {editingId === null && items.length === 0 && (
+        <p className={styles.empty}>{readOnly ? 'A organizadora ainda não adicionou reservas aqui.' : 'Nenhuma hospedagem ainda'}</p>
+      )}
 
-      {editingId === null && (
+      {editingId === null && !readOnly && (
         <Button variant="secondary" onClick={() => setEditingId('new')}>
           <Icon icon={Plus} /> Adicionar hospedagem
         </Button>

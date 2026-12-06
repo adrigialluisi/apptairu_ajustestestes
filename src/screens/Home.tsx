@@ -1,6 +1,6 @@
-import { Bell, CalendarClock, CalendarDays, CreditCard, FileText, Luggage, TriangleAlert, User } from 'lucide-react';
+import { Bell, CalendarClock, CalendarDays, CreditCard, FileText, Luggage, TriangleAlert } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '../components/shell/Button';
 import { PlatformSwitcher } from '../components/shell/PlatformSwitcher';
@@ -35,6 +35,8 @@ import { SaveToast } from '../components/shell/SaveToast';
 import { useSaveToast } from '../hooks/useSaveToast';
 import { PRICING } from '../data/pricing';
 import { brl, homeSubtitle, perMonth, shortDate, subscriptionState } from '../utils/subscription';
+import { organizerCompanion } from '../utils/perspective';
+import { findMockCompanion, MOCK_COMPANIONS } from '../data/mockCompanions';
 import styles from './Home.module.css';
 
 function TripHeroCard({
@@ -360,8 +362,27 @@ export function Home() {
   );
   const toast = useSaveToast();
   const [notContinuing, setNotContinuing] = useState(false);
+
+  /*
+    "Ver como convidado" (ajustes-121): na visão da Marina, a Início é a dela — saudação com o nome,
+    "Organizada por …" abaixo do card, sem viagens passadas, assinatura nem "Nova viagem".
+  */
+  const isGuest = trip.viewer === 'convidado';
+  const members = getMembers(trip);
+  const organizer = organizerCompanion(trip.companions);
+  const organizerMember = organizer ? members.find((m) => m.id === organizer.id) : undefined;
+  const guestFirstName = (findMockCompanion(MOCK_COMPANIONS[0].email)?.name ?? '').split(' ')[0];
+
+  // toast do menu do moderador ("Vendo como Marina (convidada)" / "Vendo como organizadora")
+  const location = useLocation();
+  const navToast = (location.state as { toast?: string } | null)?.toast;
+  useEffect(() => {
+    if (navToast) toast.show(navToast);
+    // só quando chega uma navegação nova com toast
+  }, [location.key]);
+
   const subscriptionAlert =
-    today && subscription.moment === 'primeira-gratis' && subscription.tripEndISO ? (
+    !isGuest && today && subscription.moment === 'primeira-gratis' && subscription.tripEndISO ? (
       <button type="button" className={`${styles.alertRow} ${styles.alertRowSoon}`} onClick={() => navigate('/assinatura')}>
         <span className={styles.alertIcon} aria-hidden="true"><Icon icon={CalendarClock} /></span>
         <span className={styles.alertText}>
@@ -394,19 +415,16 @@ export function Home() {
         <img src={`${import.meta.env.BASE_URL}logo/LogoTairu.svg`} alt="Tairu" className={styles.logoMark} />
         <div className={styles.headerActions}>
           <PlatformSwitcher inline />
-          <button type="button" className={styles.profileButton} aria-label="Perfil (em breve)" disabled>
-            <Icon icon={User} />
-          </button>
         </div>
       </header>
 
       <div className={styles.greeting}>
         {/* só a saudação (ajustes-101e: saiu o "Pra onde vamos dessa vez?") */}
-        <h1 className={styles.greetingTitle}>Olá! 👋</h1>
+        <h1 className={styles.greetingTitle}>{isGuest && guestFirstName ? `Olá, ${guestFirstName}! 👋` : 'Olá! 👋'}</h1>
       </div>
 
       {/* fim da 1ª viagem (ajustes-117, "Simular: depois da viagem"): no topo, acima de Avisos */}
-      {subscription.moment === 'escolher' && (
+      {!isGuest && subscription.moment === 'escolher' && (
         <Card asChild className="gap-3 border-primary px-4">
           <section aria-labelledby="home-first-trip-ended">
           <h2 id="home-first-trip-ended" className="m-0 text-(length:--text-lg) font-semibold text-foreground">
@@ -440,9 +458,16 @@ export function Home() {
       {hasActiveTrip && (
         <div className={styles.heroGroup}>
           <TripHeroCard trip={trip} today={today} onClick={openTrip} />
+          {isGuest && organizer && (
+            <p className="m-0 flex items-center gap-2 text-(length:--text-sm) text-muted-foreground">
+              {organizerMember && <MemberAvatars members={[organizerMember]} />}
+              Organizada por {organizer.name}
+            </p>
+          )}
         </div>
       )}
 
+      {!isGuest && (
       <section className={styles.pastTrips} aria-label="Viagens passadas (exemplo)">
         <h2 className={styles.sectionTitle}>Viagens passadas</h2>
         <div className={styles.carousel}>
@@ -456,6 +481,7 @@ export function Home() {
         </div>
         <p className={styles.pastTripsNote}>Suas viagens concluídas vão aparecer aqui.</p>
       </section>
+      )}
 
       {/* Meus documentos (Memórias saiu da viagem em andamento no ajustes-76 — virou recordação da viagem passada) */}
       <div className={styles.rows}>
@@ -475,7 +501,8 @@ export function Home() {
           </span>
           <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
         </button>
-        {/* Minha assinatura (ajustes-117): igual a Meus documentos; cancelada, em --warning com ícone */}
+        {/* Minha assinatura (ajustes-117): igual a Meus documentos; cancelada, em --warning com ícone. Só de quem organiza (ajustes-121) */}
+        {!isGuest && (
         <button type="button" className={styles.documentsRow} onClick={() => navigate('/assinatura')}>
           <span className={styles.documentsRowIcon} aria-hidden="true"><Icon icon={CreditCard} /></span>
           <span className={styles.documentsRowText}>
@@ -489,6 +516,7 @@ export function Home() {
           </span>
           <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
         </button>
+        )}
       </div>
 
       {/*
@@ -511,9 +539,10 @@ export function Home() {
               </Button>
             ) : (
               <Button variant="primary" fullWidth onClick={openTrip}>
-                Abrir minha viagem
+                {isGuest ? 'Abrir viagem' : 'Abrir minha viagem'}
               </Button>
             )}
+            {!isGuest && (
             <button
               type="button"
               className="-my-2 inline-flex min-h-11 cursor-pointer items-center self-center border-0 bg-transparent p-0 text-(length:--text-sm) text-muted-foreground underline underline-offset-4"
@@ -521,6 +550,7 @@ export function Home() {
             >
               Nova viagem
             </button>
+            )}
           </>
         ) : (
           <Button variant="primary" fullWidth onClick={handleNewTrip}>

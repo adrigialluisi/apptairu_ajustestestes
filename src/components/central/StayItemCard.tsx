@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card';
 import styles from './TransportItemCard.module.css';
 import stayStyles from './StayItemCard.module.css';
 
-export function StayItemCard({ item, onEdit }: { item: StayItem; onEdit: () => void }) {
+export function StayItemCard({ item, onEdit }: { item: StayItem; onEdit?: () => void }) {
   const hotel = getHotel(item.hotelId);
   const [photoFailed, setPhotoFailed] = useState(false);
   const photo = photoFailed ? null : hotel ? hotelPhotoUrl(hotel) : null;
@@ -41,9 +41,12 @@ export function StayItemCard({ item, onEdit }: { item: StayItem; onEdit: () => v
             ) : null}
           </span>
         </span>
-        <button type="button" className={styles.editButton} onClick={onEdit}>
-          Editar
-        </button>
+        {/* sem onEdit (visão da convidada, ajustes-121): só leitura */}
+        {onEdit && (
+          <button type="button" className={styles.editButton} onClick={onEdit}>
+            Editar
+          </button>
+        )}
       </div>
       <div className={styles.detailRows}>
         {stayItemDetailRows(item).map((row, i) => (

@@ -78,6 +78,50 @@ export function CreateTrip() {
     show('Destinos salvos');
   }
 
+  /*
+    Visão da convidada (ajustes-121): só leitura — o nome e os resumos dos 2 passos, sem "Editar",
+    sem "Salvar", sem formulário.
+  */
+  if (trip.viewer === 'convidado') {
+    return (
+      <ScreenShell
+        appBar={<AppBar title="Destinos e datas" onHome={() => navigate('/inicio')} />}
+        bottomNav={<BottomNav />}
+      >
+        <div className={styles.intro}>
+          <h2 className={styles.title}>{trip.name.trim() || 'Viagem sem nome'}</h2>
+          <p className={styles.subtitle}>Os destinos e as datas são definidos por quem organiza a viagem.</p>
+        </div>
+        <StepSection stepNumber={1} title="Destino" saved readOnly onEdit={() => {}} summary={
+          trip.destinations.length > 0 ? (
+            <ul className={styles.summaryList}>
+              {trip.destinations.map((d) => (
+                <li key={d.id}>{formatDestinoSummaryLine(d)}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0">Nenhum destino ainda.</p>
+          )
+        }>
+          {null}
+        </StepSection>
+        <StepSection stepNumber={2} title="Perfil da viagem" saved readOnly onEdit={() => {}} summary={
+          trip.perfilSaved ? (
+            <ul className={styles.summaryList}>
+              {quizSummaryLines(trip.quiz).map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0">O perfil da viagem ainda não foi respondido.</p>
+          )
+        }>
+          {null}
+        </StepSection>
+      </ScreenShell>
+    );
+  }
+
   return (
     <ScreenShell
       appBar={<AppBar title="Destinos e datas" onHome={() => navigate('/inicio')} />}

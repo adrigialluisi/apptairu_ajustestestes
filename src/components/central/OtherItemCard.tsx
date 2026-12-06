@@ -16,7 +16,7 @@ import cardStyles from './OtherItemCard.module.css';
 interface OtherItemCardProps {
   item: OtherItem;
   destinations: TripDestination[];
-  onEdit: () => void;
+  onEdit?: () => void;
 }
 
 export function OtherItemCard({ item, destinations, onEdit }: OtherItemCardProps) {
@@ -35,9 +35,12 @@ export function OtherItemCard({ item, destinations, onEdit }: OtherItemCardProps
             {otherTypeLabel(item.type)} · {otherItemScope(item, destinations)}
           </span>
         </span>
-        <button type="button" className={styles.editButton} onClick={onEdit}>
-          Editar
-        </button>
+        {/* sem onEdit (visão da convidada, ajustes-121): só leitura */}
+        {onEdit && (
+          <button type="button" className={styles.editButton} onClick={onEdit}>
+            Editar
+          </button>
+        )}
       </div>
       <div className={styles.detailRows}>
         {rows.map((row, i) =>

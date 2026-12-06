@@ -131,6 +131,7 @@ export function applyMockContributions(state: ContributionState): ContributionRe
           destinationId: destination?.id ?? null,
           category: e.category,
           paidBy: companion.id,
+          createdBy: companion.id,
           splitWith: null,
           date: e.dateISO,
           attachments: [],

@@ -50,6 +50,8 @@ export function OtherSection() {
   }
 
   const items = sortOtherItems(trip.otherItems, trip.destinations);
+  // visão da convidada (ajustes-121): só leitura
+  const readOnly = trip.viewer === 'convidado';
 
   return (
     <div className={styles.group}>
@@ -75,7 +77,7 @@ export function OtherSection() {
             key={item.id}
             item={item}
             destinations={trip.destinations}
-            onEdit={() => setEditingId(item.id)}
+            onEdit={readOnly ? undefined : () => setEditingId(item.id)}
           />
         ),
       )}
@@ -89,9 +91,11 @@ export function OtherSection() {
         />
       )}
 
-      {editingId === null && items.length === 0 && <p className={styles.empty}>Nenhum registro ainda</p>}
+      {editingId === null && items.length === 0 && (
+        <p className={styles.empty}>{readOnly ? 'A organizadora ainda não adicionou reservas aqui.' : 'Nenhum registro ainda'}</p>
+      )}
 
-      {editingId === null && (
+      {editingId === null && !readOnly && (
         <Button variant="secondary" onClick={() => setEditingId('new')}>
           <Icon icon={Plus} /> Adicionar registro
         </Button>

@@ -10,6 +10,8 @@ interface StepSectionProps {
   summary: ReactNode;
   onEdit: () => void;
   children: ReactNode;
+  /** só o resumo, sem "Editar" (visão da convidada, ajustes-121) */
+  readOnly?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ interface StepSectionProps {
  * gatilho que reabre (o Radix liga aria-expanded/aria-controls). Quem manda no
  * estado continua sendo quem usa (`saved`/`onEdit`), como antes.
  */
-export function StepSection({ stepNumber, title, saved, summary, onEdit, children }: StepSectionProps) {
+export function StepSection({ stepNumber, title, saved, summary, onEdit, children, readOnly = false }: StepSectionProps) {
   return (
     <Collapsible
       asChild
@@ -38,7 +40,7 @@ export function StepSection({ stepNumber, title, saved, summary, onEdit, childre
             {stepNumber}
           </span>
           <h3 className={styles.stepTitle}>{title}</h3>
-          {saved && (
+          {saved && !readOnly && (
             <CollapsibleTrigger asChild>
               <button type="button" className={styles.editButton}>
                 Editar

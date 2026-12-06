@@ -71,6 +71,8 @@ export function BottomNav() {
     return !!sel && isAnsweredPlan(sel, trip.answeredPlanIds);
   };
   function badgeFor(path: string, active: boolean): Badge {
+    // selos são da trilha de quem monta a viagem: não aparecem na visão da convidada (ajustes-121)
+    if (trip.viewer === 'convidado') return undefined;
     const section = UPDATE_SECTION[path];
     // lugar a que você já respondeu ("Eu também" / "Eu não vou", ajustes-111) deixa de ser novidade
     const news = section

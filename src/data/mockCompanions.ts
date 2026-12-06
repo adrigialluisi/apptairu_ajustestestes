@@ -6,8 +6,10 @@
  * fica em "Convite enviado" e só estes dois e-mails "entram" quando o moderador aciona "Simular:
  * uma semana antes da viagem" (toque longo no seletor iOS/Android). Aí trazem 1 lugar por cidade
  * cada (ids reais de places.json, nada inventado; sempre um que a participante ainda não escolheu,
- * ajustes-95b) e gastos que só existem se fizerem sentido na viagem (`requires`). Os valores dos gastos são plausíveis e SIMULADOS. A visão do convidado é outro
- * protótipo.
+ * ajustes-95b) e gastos que só existem se fizerem sentido na viagem (`requires`). Os valores dos gastos são plausíveis e SIMULADOS.
+ *
+ * "Ver como convidado" (ajustes-121): o moderador vê a mesma viagem pelos olhos da Marina (o
+ * primeiro da lista) — ver src/utils/perspective.ts.
  */
 import type { ExpenseCategory } from '../context/TripContext';
 
@@ -105,6 +107,16 @@ export const MOCK_COMPANIONS: MockCompanionProfile[] = [
     ],
   },
 ];
+
+/**
+ * SIMULAÇÃO (ajustes-121) — quem organiza a viagem, como a Marina a vê em "Ver como convidado". A
+ * organizadora não tem nome no app (é "Você"); este é um nome fictício, fácil de trocar aqui.
+ */
+export const MOCK_ORGANIZER = {
+  name: 'Juliana Prado',
+  initials: 'JP',
+  email: 'juliana.prado@email.com',
+};
 
 export function findMockCompanion(email: string): MockCompanionProfile | undefined {
   const normalized = email.trim().toLowerCase();

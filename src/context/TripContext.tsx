@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { destinationForTransport, withTransportDestinations } from '../utils/transportDestination';
 import { addDaysISO, momentBeforeCancel, type SubscriptionChoice, type SubscriptionMoment } from '../utils/subscription';
-import { MOCK_COMPANIONS, findMockCompanion } from '../data/mockCompanions';
+import { MOCK_COMPANIONS, MOCK_ORGANIZER, findMockCompanion } from '../data/mockCompanions';
+import { EMPTY_VIEWER_PERSONAL, swapPerspective, type ViewerPersonal } from '../utils/perspective';
 import type { Settlement } from '../utils/settlement';
 import {
   MOCK_EXPENSE_PREFIX,
@@ -45,6 +46,12 @@ export interface TripCompanion {
   /** só preenchido quando é um convidado simulado do cenário */
   name?: string;
   initials?: string;
+  /**
+   * "Ver como convidado" (ajustes-121): na visão da Marina, o registro dela passa a representar a
+   * organizadora (MOCK_ORGANIZER) — `swappedGuest` guarda os dados dela pra volta ser exata.
+   */
+  role?: 'organizadora';
+  swappedGuest?: { email: string; name?: string; initials?: string };
 }
 
 export interface TripPlaceSelection {
@@ -280,6 +287,11 @@ export interface Expense {
   destinationId: string | null;
   category: ExpenseCategory;
   paidBy: MemberId;
+  /**
+   * quem lançou (ajustes-121): na visão da convidada, gasto lançado por outra pessoa não se edita.
+   * Gravado ao salvar um gasto novo; sem ele (gastos antigos), vale quem pagou.
+   */
+  createdBy?: MemberId;
   /** nome digitado quando quem pagou foi "Outro", de fora da viagem (paidBy = externalMemberId, ajustes-94) */
   paidByName?: string;
   /**
@@ -454,7 +466,15 @@ interface TripState {
    * (ajustes-101h; era o banner do topo, que saiu). `message` é o texto que o banner mostrava.
    */
   groupUpdateNotice: { seq: number; message: string; title: string } | null;
+  /**
+   * "Ver como convidado" (ajustes-121): quem está olhando a viagem. Em 'convidado', os ids dos dados
+   * estão trocados ('voce' = Marina; o registro dela em companions = a organizadora, role
+   * 'organizadora') — ver src/utils/perspective.ts. Só em memória; o resetTrip volta pra organizadora.
+   */
+  viewer: Viewer;
 }
+
+export type Viewer = 'organizadora' | 'convidado';
 
 /** ajustes-89: ids do que os convidados trouxeram e ainda não foi visto (lugares, gastos, quem entrou) */
 export interface UnseenUpdates {
@@ -574,6 +594,13 @@ export interface TripContextValue extends TripState {
   markSectionSeen: (section: UpdateSection) => void;
   /** tocou no card dessa seção em "Novidades na viagem" (ajustes-101h): o card some */
   dismissHomeUpdate: (section: UpdateSection) => void;
+  /**
+   * Moderador (ajustes-121): "Ver como convidado" — roda a simulação do grupo antes, se ainda não
+   * rodou, e troca a perspectiva pra Marina. `ok: false` sem destino com datas ou sem a Marina na viagem.
+   */
+  enterGuestView: () => { ok: boolean; message: string };
+  /** "Voltar como organizadora": desfaz a troca (a mesma função aplicada de novo) */
+  exitGuestView: () => void;
   resetTrip: () => void;
 }
 
@@ -620,6 +647,12 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [subscriptionCancelledFrom, setSubscriptionCancelledFrom] =
     useState<Exclude<SubscriptionMoment, 'cancelada'> | null>(null);
   const [roteiroPart, setRoteiroPart] = useState<RoteiroPart | null>(null);
+  /* "Ver como convidado" (ajustes-121): id da Marina enquanto a perspectiva está trocada (null =
+     organizadora), o pessoal guardado da outra pessoa e o pedido de troca que espera a simulação */
+  const [guestViewId, setGuestViewId] = useState<string | null>(null);
+  const [otherViewer, setOtherViewer] = useState<ViewerPersonal>(EMPTY_VIEWER_PERSONAL);
+  const [otherNotice, setOtherNotice] = useState<{ seq: number; message: string; title: string } | null>(null);
+  const [guestViewPending, setGuestViewPending] = useState(false);
 
   function dismissMockKeys(keys: string[]) {
     if (keys.length === 0) return;
@@ -726,6 +759,82 @@ export function TripProvider({ children }: { children: ReactNode }) {
     return { ok: true, message: 'Viagem terminada' };
   }
 
+  /** a Marina (convidada do cenário) já na viagem */
+  function scenarioGuest(list: TripCompanion[]): TripCompanion | undefined {
+    return list.find(
+      (c) => c.status === 'entrou' && c.email.trim().toLowerCase() === MOCK_COMPANIONS[0].email,
+    );
+  }
+
+  /** aplica swapPerspective em todos os estados envolvidos, de uma vez (involução: entra e sai igual) */
+  function applySwap(guestId: string) {
+    const next = swapPerspective(
+      {
+        companions,
+        formerCompanions,
+        selectedPlaces,
+        expenses,
+        centralCostOverrides,
+        settlements,
+        dismissedMockKeys,
+        answeredPlanIds,
+        unseenUpdates,
+        homeUpdates,
+        otherViewer,
+      },
+      guestId,
+      MOCK_ORGANIZER,
+    );
+    setCompanions(next.companions);
+    setFormerCompanions(next.formerCompanions);
+    setSelectedPlaces(next.selectedPlaces);
+    setExpenses(next.expenses);
+    setCentralCostOverrides(next.centralCostOverrides);
+    setSettlements(next.settlements);
+    setDismissedMockKeys(next.dismissedMockKeys);
+    setAnsweredPlanIds(next.answeredPlanIds);
+    setUnseenUpdates(next.unseenUpdates);
+    setHomeUpdates(next.homeUpdates);
+    setOtherViewer(next.otherViewer);
+    // o aviso da última simulação (rolar até as Novidades) é de quem estava olhando
+    setGroupUpdateNotice(otherNotice);
+    setOtherNotice(groupUpdateNotice);
+  }
+
+  function enterGuestView(): { ok: boolean; message: string } {
+    if (guestViewId) return { ok: true, message: '' };
+    if (!destinations.some((d) => d.dateStart && d.dateEnd)) {
+      return { ok: false, message: 'Cadastre os destinos e as datas primeiro' };
+    }
+    const guest = scenarioGuest(companions);
+    if (guest) {
+      applySwap(guest.id);
+      setGuestViewId(guest.id);
+      return { ok: true, message: 'Vendo como Marina (convidada)' };
+    }
+    if (groupUpdateSimulated) return { ok: false, message: 'A Marina não está na viagem' };
+    // a simulação convida e faz a Marina entrar; a troca acontece no próximo desenho (efeito abaixo)
+    const result = simulateGroupUpdate();
+    if (!result.ok) return result;
+    setGuestViewPending(true);
+    return { ok: true, message: 'Vendo como Marina (convidada)' };
+  }
+
+  function exitGuestView() {
+    if (!guestViewId) return;
+    applySwap(guestViewId);
+    setGuestViewId(null);
+  }
+
+  useEffect(() => {
+    if (!guestViewPending) return;
+    setGuestViewPending(false);
+    const guest = scenarioGuest(companions);
+    if (!guest) return;
+    applySwap(guest.id);
+    setGuestViewId(guest.id);
+  }, [guestViewPending, companions]);
+
   function cancelSubscription() {
     // guarda o momento de antes, pra data de acesso e pro "Desfazer cancelamento"
     setSubscriptionCancelledFrom(momentBeforeCancel({ destinations, subscriptionChoice }, simulatedTodayISO));
@@ -796,6 +905,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
       simulatedTodayISO,
       roteiroPart,
       setRoteiroPart,
+      viewer: guestViewId ? 'convidado' : 'organizadora',
+      enterGuestView,
+      exitGuestView,
       simulateGroupUpdate: () => simulateGroupUpdate(),
       simulateDuringTrip,
       simulateAfterTrip,
@@ -918,10 +1030,13 @@ export function TripProvider({ children }: { children: ReactNode }) {
         if (place.kind === 'app') {
           const existing = selectedPlaces.find((s) => s.destinationId === destinationId && s.placeId === place.placeId);
           if (existing) {
+            // visão da convidada (ajustes-121): ela entra no lugar de outra pessoa, mas não fixa o dia dele
+            const keepDay = guestViewId !== null && existing.addedBy !== 'voce';
             setSelectedPlaces((prev) =>
               prev.map((s) => {
                 if (s.id !== existing.id) return s;
                 const mine = s.addedBy === 'voce' || s.alsoWantedBy.includes('voce');
+                if (keepDay) return mine ? s : { ...s, alsoWantedBy: ['voce', ...s.alsoWantedBy] };
                 return {
                   ...withoutPin(s),
                   ...pin,
@@ -929,6 +1044,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
                 };
               }),
             );
+            if (keepDay) return existing.id;
             // dia novo escolhido: vale a fixação nova, não um "Mudar de dia" antigo
             setItineraryOverrides((prev) => prev.filter((o) => o.placeSelectionId !== existing.id || o.skipped));
             return existing.id;
@@ -1080,8 +1196,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
         ),
       saveExpense: (expense) =>
         setExpenses((prev) => {
-          const exists = prev.some((e) => e.id === expense.id);
-          return exists ? prev.map((e) => (e.id === expense.id ? expense : e)) : [...prev, expense];
+          const existing = prev.find((e) => e.id === expense.id);
+          // quem lançou (ajustes-121): quem salvou o gasto novo; na edição, continua o de antes
+          const createdBy = existing ? existing.createdBy : (expense.createdBy ?? 'voce');
+          const saved: Expense = createdBy !== undefined ? { ...expense, createdBy } : expense;
+          return existing ? prev.map((e) => (e.id === expense.id ? saved : e)) : [...prev, saved];
         }),
       removeExpense: (id) => {
         // gasto simulado removido não volta (ajustes-67)
@@ -1129,6 +1248,11 @@ export function TripProvider({ children }: { children: ReactNode }) {
       setRetroShowCosts: (value) => setRetrospective((prev) => (prev ? { ...prev, showCosts: value } : prev)),
       setRetroDismissed,
       resetTrip: () => {
+        // sai da visão do convidado antes de zerar (ajustes-121)
+        setGuestViewId(null);
+        setGuestViewPending(false);
+        setOtherViewer(EMPTY_VIEWER_PERSONAL);
+        setOtherNotice(null);
         setDismissedMockKeys([]);
         setAnsweredPlanIds(NO_ANSWERED_PLANS);
         setGroupUpdateSimulated(false);
@@ -1201,10 +1325,18 @@ export function TripProvider({ children }: { children: ReactNode }) {
       roteiroPart,
       subscriptionChoice,
       subscriptionCancelledFrom,
+      guestViewId,
+      otherViewer,
+      otherNotice,
     ],
   );
 
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>;
+}
+
+/** quem está olhando a viagem (ajustes-121): 'organizadora' ou 'convidado' */
+export function useViewer(): Viewer {
+  return useTrip().viewer;
 }
 
 export function useTrip(): TripContextValue {

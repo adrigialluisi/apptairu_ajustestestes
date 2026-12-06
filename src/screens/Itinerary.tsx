@@ -410,6 +410,12 @@ function dayNeighborhoods(assignments: ItineraryItemAssignment[]): string {
 
 export function Itinerary() {
   const trip = useTrip();
+  /*
+    Visão da convidada (ajustes-121): ela adiciona, vai junto, não vai, põe foto e gasto, mas só
+    muda de dia, reordena e fixa os lugares que ela mesma pôs no roteiro.
+  */
+  const isGuestView = trip.viewer === 'convidado';
+  const canArrange = (selection: TripPlaceSelection) => !isGuestView || selection.addedBy === YOU;
   const reservas = RESERVAS_LABELS;
   const navigate = useNavigate();
   // "Novidades na viagem" da Início (ajustes-89) abre em Sugestões, na cidade das novidades, no bloco
@@ -836,6 +842,7 @@ export function Itinerary() {
       };
     }
     const startISO = getTripStartISO(trip.destinations);
+    const arrange = canArrange(assignment.place);
     const orderIndex = layout.sequence.findIndex((s) => s.id === assignment.place.id);
     const currentPeriod = layout.sequence[orderIndex]?.period;
     const gasto = expenseParts({
@@ -876,7 +883,7 @@ export function Itinerary() {
                 if (moveFocusRef.current === assignment.place.id) e.preventDefault();
               }}
             >
-              {startISO && range.globalDayIndexes.length > 1 && (
+              {arrange && startISO && range.globalDayIndexes.length > 1 && (
                 <>
                   <DropdownMenuLabel className="px-3 text-(length:--text-sm) text-muted-foreground">
                     Mudar de dia
@@ -896,6 +903,8 @@ export function Itinerary() {
                 </>
               )}
               {/* ordem no dia (ajustes-104): mover troca com o vizinho e atravessa períodos; fixa o lugar no dia */}
+              {arrange && (
+              <>
               <DropdownMenuItem
                 className={MENU_ITEM}
                 disabled={orderIndex <= 0}
@@ -924,7 +933,9 @@ export function Itinerary() {
                 ))}
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator />
-              {assignment.pinned && (
+              </>
+              )}
+              {arrange && assignment.pinned && (
                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => trip.unpinItineraryItem(assignment.place.id)}>
                   <Icon icon={PinOff} /> Deixar o app escolher o dia
                 </DropdownMenuItem>
@@ -1480,7 +1491,11 @@ export function Itinerary() {
     return (
       <MapPinActions
         name={pin.name}
-        days={range.globalDayIndexes.map((g, i) => ({ value: String(i), label: mapDayLabel(globalDayToISO(startISO, g)) }))}
+        days={
+          canArrange(assignment.place)
+            ? range.globalDayIndexes.map((g, i) => ({ value: String(i), label: mapDayLabel(globalDayToISO(startISO, g)) }))
+            : []
+        }
         currentDay={String(assignment.localDayIndex)}
         onMove={(localDay) => {
           close();
@@ -2079,7 +2094,7 @@ export function Itinerary() {
           </div>
         )}
 
-        {isRoteiroComplete(trip) && trip.companions.length === 0 && (
+        {!isGuestView && isRoteiroComplete(trip) && trip.companions.length === 0 && (
           <SuggestionCard
             message="Já tem lugares escolhidos. Quer convidar alguém pra essa viagem?"
             actionLabel="Convidar companheiros"

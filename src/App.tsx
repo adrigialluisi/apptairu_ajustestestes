@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
-import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { HashRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import { PlatformProvider, usePlatform } from './context/PlatformContext';
-import { TripProvider } from './context/TripContext';
+import { TripProvider, useViewer } from './context/TripContext';
 import { DocumentsProvider } from './context/DocumentsContext';
 import { MemoriesProvider } from './context/MemoriesContext';
 import { PlatformSwitcher } from './components/shell/PlatformSwitcher';
@@ -38,7 +38,7 @@ function PlatformRoot({ children }: { children: ReactNode }) {
 /**
  * O switcher fixo global some só na Início (ver docs/ajustes-33-switcher-inline-no-header.md)
  * — ela tem sua própria versão `inline`, dentro do próprio cabeçalho, junto
- * da logo e do ícone de perfil. Nas outras telas continua fixo no canto.
+ * da logo. Nas outras telas continua fixo no canto.
  */
 /**
  * chaves do state de navegação que pedem pra tela ir até um ponto (a tela rola sozinha até ele).
@@ -62,6 +62,11 @@ function ScrollToTopOnNavigate() {
   return null;
 }
 
+/** rota só de quem organiza (ajustes-121): na visão da convidada, volta pra Início */
+function OrganizerOnly({ children }: { children: ReactNode }) {
+  return useViewer() === 'convidado' ? <Navigate to="/inicio" replace /> : <>{children}</>;
+}
+
 function GlobalPlatformSwitcher() {
   const location = useLocation();
   if (location.pathname === '/inicio') return null;
@@ -71,9 +76,10 @@ function GlobalPlatformSwitcher() {
 export function App() {
   return (
     <PlatformProvider>
-      <DocumentsProvider>
-        <MemoriesProvider>
-          <TripProvider>
+      <MemoriesProvider>
+        <TripProvider>
+          {/* dentro do TripProvider desde o ajustes-121: mostra os documentos de quem está olhando */}
+          <DocumentsProvider>
             <PlatformRoot>
               <HashRouter>
                 <ScrollToTopOnNavigate />
@@ -89,7 +95,7 @@ export function App() {
                   <Route path="/roteiro/dicas/:destinationId" element={<LocalTips />} />
                   <Route path="/custos" element={<Costs />} />
                   <Route path="/documentos" element={<Documents />} />
-                  <Route path="/assinatura" element={<Subscription />} />
+                  <Route path="/assinatura" element={<OrganizerOnly><Subscription /></OrganizerOnly>} />
                   {/* créditos de todas as fotos (ajustes-99c), sem menu fixo, aberto pelo rodapé da Início */}
                   <Route path="/creditos" element={<PhotoCredits />} />
                   <Route path="/viagem-passada/:id" element={<PastTrip />} />
@@ -97,9 +103,9 @@ export function App() {
                 </Routes>
               </HashRouter>
             </PlatformRoot>
-          </TripProvider>
-        </MemoriesProvider>
-      </DocumentsProvider>
+          </DocumentsProvider>
+        </TripProvider>
+      </MemoriesProvider>
     </PlatformProvider>
   );
 }

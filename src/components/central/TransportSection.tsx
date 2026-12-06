@@ -123,6 +123,29 @@ export function TransportSection({ onToast }: TransportSectionProps) {
   }
 
   const groups = groupByDay(trip.transportItems);
+  // visão da convidada (ajustes-121): vê tudo, sem enviar, adicionar, editar nem excluir
+  const readOnly = trip.viewer === 'convidado';
+
+  if (readOnly) {
+    return (
+      <div className={styles.section}>
+        {groups.length === 0 ? (
+          <p className={styles.empty}>A organizadora ainda não adicionou reservas aqui.</p>
+        ) : (
+          <div className={styles.list}>
+            {groups.map((g) => (
+              <section key={g.dayISO ?? 'sem-data'} className={styles.day}>
+                <h3 className={styles.dayLabel}>{g.dayISO ? formatISOToAgendaDay(g.dayISO) : 'Sem data'}</h3>
+                {g.items.map((item) => (
+                  <TransportItemCard key={item.id} item={item} />
+                ))}
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.section}>

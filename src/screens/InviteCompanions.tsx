@@ -1,5 +1,5 @@
 import { Check, Clock, MoreVertical } from 'lucide-react';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
@@ -144,6 +144,58 @@ export function InviteCompanions() {
           <Icon icon={MoreVertical} />
         </Button>
       </DropdownMenuTrigger>
+    );
+  }
+
+  /*
+    Visão da convidada (ajustes-121): só "Quem vai" — a organizadora (selo "Organizadora"), você, quem
+    entrou e os convites pendentes só como "Convite enviado" (sem o e-mail). Sem convidar nem remover.
+  */
+  if (trip.viewer === 'convidado') {
+    const organizer = joined.find((c) => c.role === 'organizadora');
+    const others = joined.filter((c) => c.role !== 'organizadora');
+    const row = (key: string, member: (typeof members)[number] | undefined, name: string, badge: ReactNode) => (
+      <li key={key} className={styles.row}>
+        {member && <MemberAvatars members={[member]} size="md" />}
+        <span className={styles.info}>
+          <span className={styles.name}>{name}</span>
+        </span>
+        {badge}
+      </li>
+    );
+    return (
+      <ScreenShell
+        appBar={<AppBar title="Convidados" subtitle={trip.name || undefined} onHome={() => navigate('/inicio')} />}
+        bottomNav={<BottomNav />}
+      >
+        <section aria-labelledby="quem-vai-title" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="quem-vai-title" className="m-0 text-(length:--text-lg) font-semibold text-foreground">
+              Quem vai
+            </h2>
+            <span className="text-(length:--text-sm) text-muted-foreground">
+              {peopleCount} {peopleCount === 1 ? 'pessoa' : 'pessoas'}
+            </span>
+          </div>
+          <Card className="gap-0 py-0">
+            <ul className="m-0 list-none p-0">
+              {organizer &&
+                row(organizer.id, members.find((m) => m.id === organizer.id), companionName(organizer), (
+                  <Badge variant="accent">Organizadora</Badge>
+                ))}
+              {row(YOU, you, 'Você', null)}
+              {others.map((c) => row(c.id, members.find((m) => m.id === c.id), companionName(c), null))}
+              {pending.map((c) =>
+                row(c.id, undefined, 'Convite enviado', (
+                  <Badge variant="neutral">
+                    <Icon icon={Clock} /> Aguardando resposta
+                  </Badge>
+                )),
+              )}
+            </ul>
+          </Card>
+        </section>
+      </ScreenShell>
     );
   }
 
