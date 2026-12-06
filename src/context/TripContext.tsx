@@ -653,6 +653,9 @@ export function TripProvider({ children }: { children: ReactNode }) {
   const [otherViewer, setOtherViewer] = useState<ViewerPersonal>(EMPTY_VIEWER_PERSONAL);
   const [otherNotice, setOtherNotice] = useState<{ seq: number; message: string; title: string } | null>(null);
   const [guestViewPending, setGuestViewPending] = useState(false);
+  /* Marina e Rodrigo que entraram pelo "Ver como convidado" com a viagem sem datas: entraram sem
+     trazer nada; a simulação "uma semana antes" traz as contribuições deles depois */
+  const [guestsJoinedEarly, setGuestsJoinedEarly] = useState<string[]>([]);
 
   function dismissMockKeys(keys: string[]) {
     if (keys.length === 0) return;
@@ -691,9 +694,16 @@ export function TripProvider({ children }: { children: ReactNode }) {
       return { ok: false, message: 'Cadastre os destinos e as datas primeiro' };
     }
     const currentCompanions = withScenarioInvites(companions);
-    const joining = currentCompanions.filter((c) => c.status === 'convite-enviado' && findMockCompanion(c.email));
+    // quem entrou antes pelo "Ver como convidado" (sem datas) também traz as contribuições agora
+    const joining = currentCompanions.filter(
+      (c) =>
+        findMockCompanion(c.email) &&
+        (c.status === 'convite-enviado' || (c.status === 'entrou' && guestsJoinedEarly.includes(c.id))),
+    );
     if (joining.length === 0) return { ok: false, message: 'Convide a Marina e o Rodrigo primeiro' };
+    const newlyJoined = joining.filter((c) => c.status === 'convite-enviado');
     const joined: TripCompanion[] = joining.map((c) => {
+      if (c.status === 'entrou') return c;
       const profile = findMockCompanion(c.email)!;
       return { ...c, status: 'entrou', name: profile.name, initials: profile.initials };
     });
@@ -713,7 +723,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     const updates: UnseenUpdates = {
       roteiro: result.newPlaceSelectionIds,
       custos: result.newExpenseIds,
-      convidados: joined.map((c) => c.id),
+      convidados: newlyJoined.map((c) => c.id),
     };
     setUnseenUpdates(updates);
     setHomeUpdates(updates);
@@ -732,7 +742,13 @@ export function TripProvider({ children }: { children: ReactNode }) {
         : spent > 0
           ? ` e ${plural ? 'lançaram' : 'lançou'} ${countPt(spent, 'gasto', 'gastos')}`
           : '';
-    const message = `${names} ${plural ? 'entraram' : 'entrou'} na viagem${what}`;
+    // já estavam na viagem (entraram pelo "Ver como convidado"): fala só do que trouxeram
+    const message =
+      newlyJoined.length > 0
+        ? `${names} ${plural ? 'entraram' : 'entrou'} na viagem${what}`
+        : what
+          ? `${names}${what.replace(/^ e /, ' ')}`
+          : `${names} ${plural ? 'estão' : 'está'} na viagem`;
     // seq pelo relógio: depois de "Recomeçar teste" a próxima simulação também mostra o banner
     setGroupUpdateNotice({ seq: Date.now(), message, title });
     return { ok: true, message };
@@ -802,22 +818,38 @@ export function TripProvider({ children }: { children: ReactNode }) {
   }
 
   function enterGuestView(): { ok: boolean; message: string } {
+    const ok = { ok: true, message: 'Vendo como Marina (convidada)' };
     if (guestViewId) return { ok: true, message: '' };
-    if (!destinations.some((d) => d.dateStart && d.dateEnd)) {
-      return { ok: false, message: 'Cadastre os destinos e as datas primeiro' };
+    // com destino com datas: a simulação convida, faz entrar e traz as contribuições; a troca
+    // acontece no próximo desenho (efeito abaixo)
+    if (destinations.some((d) => d.dateStart && d.dateEnd) && !groupUpdateSimulated) {
+      if (simulateGroupUpdate().ok) {
+        setGuestViewPending(true);
+        return ok;
+      }
     }
     const guest = scenarioGuest(companions);
     if (guest) {
       applySwap(guest.id);
       setGuestViewId(guest.id);
-      return { ok: true, message: 'Vendo como Marina (convidada)' };
+      return ok;
     }
-    if (groupUpdateSimulated) return { ok: false, message: 'A Marina não está na viagem' };
-    // a simulação convida e faz a Marina entrar; a troca acontece no próximo desenho (efeito abaixo)
-    const result = simulateGroupUpdate();
-    if (!result.ok) return result;
+    /*
+      Sem destino com datas (sempre liberado): Marina e Rodrigo são convidados e entram, sem lugares
+      nem gastos simulados — a Marina vê a viagem vazia. A simulação "uma semana antes" traz as
+      contribuições deles depois que a organizadora cadastrar as datas (guestsJoinedEarly).
+    */
+    const earlyIds: string[] = [];
+    const next = withScenarioInvites(companions).map((c): TripCompanion => {
+      const profile = findMockCompanion(c.email);
+      if (!profile || c.status !== 'convite-enviado') return c;
+      earlyIds.push(c.id);
+      return { ...c, status: 'entrou', name: profile.name, initials: profile.initials };
+    });
+    setCompanions(next);
+    if (!groupUpdateSimulated) setGuestsJoinedEarly((prev) => [...prev, ...earlyIds]);
     setGuestViewPending(true);
-    return { ok: true, message: 'Vendo como Marina (convidada)' };
+    return ok;
   }
 
   function exitGuestView() {
@@ -1251,6 +1283,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
         // sai da visão do convidado antes de zerar (ajustes-121)
         setGuestViewId(null);
         setGuestViewPending(false);
+        setGuestsJoinedEarly([]);
         setOtherViewer(EMPTY_VIEWER_PERSONAL);
         setOtherNotice(null);
         setDismissedMockKeys([]);

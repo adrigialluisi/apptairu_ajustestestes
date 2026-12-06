@@ -92,7 +92,8 @@ function ToggleButton() {
   }
 
   /**
-   * "Ver como convidado" (ajustes-121): roda a simulação do grupo antes, se faltar, troca a
+   * "Ver como convidado" (ajustes-121): sempre liberado. Com destino com datas, roda a simulação do
+   * grupo antes, se faltar; sem, a Marina e o Rodrigo só entram (viagem vazia). Troca a
    * perspectiva pra Marina e vai pra Início com o toast (a Início mostra o `toast` do state).
    */
   function enterGuestView() {
@@ -174,7 +175,7 @@ function ToggleButton() {
             <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={simulateAfterTrip}>
               Simular: depois da viagem
             </button>
-            <button type="button" className={menuItemClass} disabled={duringHint !== null} onClick={enterGuestView}>
+            <button type="button" className={menuItemClass} onClick={enterGuestView}>
               Ver como convidado
             </button>
           </>

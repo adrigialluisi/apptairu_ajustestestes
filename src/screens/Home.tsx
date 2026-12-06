@@ -332,7 +332,9 @@ export function Home() {
       document.getElementById(GROUP_UPDATES_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     );
   }, [noticeSeq]);
-  const hasActiveTrip = trip.name.trim().length > 0 || trip.destinations.length > 0;
+  // na visão da convidada a viagem existe mesmo vazia (ela foi convidada pra ela, ajustes-121)
+  const hasActiveTrip =
+    trip.viewer === 'convidado' || trip.name.trim().length > 0 || trip.destinations.length > 0;
 
   function handleNewTrip() {
     trip.resetTrip();

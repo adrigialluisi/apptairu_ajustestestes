@@ -121,3 +121,23 @@ test('o que a Marina faz na visão dela volta como dela', () => {
   assert.deepEqual(back.answeredPlanIds, ['s2']);
   assert.deepEqual(back.otherViewer.answeredPlanIds, ['s1']);
 });
+
+test('viagem vazia (Ver como convidado sem datas): só o registro da Marina troca, e a volta é exata', () => {
+  const empty: PerspectiveState = {
+    ...state(),
+    formerCompanions: [],
+    selectedPlaces: [],
+    expenses: [],
+    centralCostOverrides: [],
+    settlements: [],
+    dismissedMockKeys: [],
+    answeredPlanIds: [],
+    unseenUpdates: EMPTY_VIEWER_PERSONAL.unseenUpdates,
+    homeUpdates: EMPTY_VIEWER_PERSONAL.homeUpdates,
+  };
+  const g = swapPerspective(empty, MARINA, MOCK_ORGANIZER);
+  assert.equal(organizerCompanion(g.companions)?.name, 'Juliana Prado');
+  assert.deepEqual(g.selectedPlaces, []);
+  assert.deepEqual(g.expenses, []);
+  assert.deepEqual(swapPerspective(g, MARINA, MOCK_ORGANIZER), empty);
+});
