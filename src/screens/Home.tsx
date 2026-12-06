@@ -503,8 +503,7 @@ export function Home() {
           </span>
           <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
         </button>
-        {/* Minha assinatura (ajustes-117): igual a Meus documentos; cancelada, em --warning com ícone. Só de quem organiza (ajustes-121) */}
-        {!isGuest && (
+        {/* Minha assinatura (ajustes-117): igual a Meus documentos; cancelada, em --warning com ícone. Também na visão da convidada (ajustes-121, revisão 06/dez) */}
         <button type="button" className={styles.documentsRow} onClick={() => navigate('/assinatura')}>
           <span className={styles.documentsRowIcon} aria-hidden="true"><Icon icon={CreditCard} /></span>
           <span className={styles.documentsRowText}>
@@ -518,7 +517,6 @@ export function Home() {
           </span>
           <span className={styles.documentsRowChevron} aria-hidden="true">›</span>
         </button>
-        )}
       </div>
 
       {/*
@@ -544,7 +542,12 @@ export function Home() {
                 {isGuest ? 'Abrir viagem' : 'Abrir minha viagem'}
               </Button>
             )}
-            {!isGuest && (
+            {/* visão da convidada (ajustes-121, revisão 06/dez): "Nova viagem" é um botão secundário, não o link */}
+            {isGuest ? (
+              <Button variant="secondary" fullWidth onClick={() => setConfirmingNewTrip(true)}>
+                Nova viagem
+              </Button>
+            ) : (
             <button
               type="button"
               className="-my-2 inline-flex min-h-11 cursor-pointer items-center self-center border-0 bg-transparent p-0 text-(length:--text-sm) text-muted-foreground underline underline-offset-4"
@@ -582,7 +585,9 @@ export function Home() {
           <AlertDialogHeader>
             <AlertDialogTitle className="text-(length:--text-lg) font-semibold">Começar uma nova viagem?</AlertDialogTitle>
             <AlertDialogDescription className="text-(length:--text-base)">
-              {tripName ? `A viagem ${tripName}` : 'A viagem atual'} e tudo o que você montou nela vão ser apagados.
+              {isGuest
+                ? `Você vai sair da viagem ${tripName || 'atual'} e começar uma viagem sua.`
+                : `${tripName ? `A viagem ${tripName}` : 'A viagem atual'} e tudo o que você montou nela vão ser apagados.`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

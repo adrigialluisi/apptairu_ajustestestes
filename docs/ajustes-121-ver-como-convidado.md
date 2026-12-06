@@ -67,3 +67,23 @@ Rotas que a convidada não pode usar (`/assinatura`) redirecionam pra `/inicio`.
 3. Repetir "Ver como convidado" → "Voltar" duas vezes seguidas e conferir que nada duplica nem troca de dono.
 4. Atualizar o `CLAUDE.md`: item 0.5 (Início) e a seção do menu do moderador, citando este doc; tirar a frase "A visão do convidado é outro protótipo" do comentário de `mockCompanions.ts`.
 5. Commit no ramo `mes3-ajustes`: "ajuste 121: ver como convidado + sem ícone de perfil".
+
+## Revisão 06/dez
+
+Vale sobre o que está acima onde discordar.
+
+1. **"Ver como convidado" sempre liberado.** O item do menu do moderador não fica mais desativado.
+   - **Viagem com destino com datas:** como antes — roda o `simulateGroupUpdate` se ainda não rodou e troca a perspectiva.
+   - **Viagem sem destino com datas:** monta antes a **viagem do cenário fixo** (`buildScenarioTrip`, `src/data/mockScenarioTrip.ts`, testado em `mockScenarioTrip.test.ts`) e só então roda o `simulateGroupUpdate` (Marina e Rodrigo entram e trazem os lugares e gastos simulados) e troca a perspectiva. Substitui o nome, os destinos, o perfil, as reservas de Transporte e Hospedagem e os lugares que já existissem sem datas.
+   - **O que a viagem do cenário tem** (só dado que já existe no projeto):
+     - nome "Latam" e os destinos do `cities.json`: Buenos Aires 14–19/11, Santiago 19–23/11, San Pedro de Atacama 23–27/11/2026; Destinos e Perfil já salvos;
+     - perfil da seção 1b do roteiro 15: Turístico + Fora do circuito, Moderado, Confortável, Amigos, Gastronomia + Cultura e história + Natureza, primeira vez;
+     - Transporte, pelos vouchers de exemplo (`mockVouchers.ts`): trem Tigre (16/11), voo LA 4550 BA → Santiago, carro Hertz em Santiago (21/11), voo LA 250 Santiago → Calama, transfer Transvip Calama → San Pedro e a volta em 2 trechos (LA 341 + LA 8070), cada um com o comprovante anexado e o destino calculado pelo app. O voo de ida AR 1241 não tem voucher e fica de fora;
+     - Hospedagem: Magnolia, Cumbres Lastarria e Casa Solcor (vouchers de exemplo, hotéis do `hotels.json`);
+     - custo das reservas vazio: os vouchers não trazem valor, e nada é inventado;
+     - lugares da organizadora (`places.json`), nenhum dos que a Marina e o Rodrigo trazem nem das reservas deles: MALBA, Cemitério da Recoleta e Feira de San Telmo; La Moneda, Museu Chileno de Arte Pré-Colombiano e Cerro San Cristóbal; Pukará de Quitor e Iglesia de San Pedro.
+   - **Marina saiu da viagem depois da simulação:** é convidada de novo e entra, sem novas contribuições.
+2. **Início da Marina:**
+   - "Meus documentos" (os dela) e **"Minha assinatura"**, a mesma linha de lista. `/assinatura` abre também na visão da convidada (saiu o redirecionamento pra Início).
+   - Rodapé com dois botões: **"Abrir viagem"** (primário, Destinos) e **"Nova viagem"** (secundário, logo abaixo). Com a simulação "durante a viagem", o primário continua "Ver o dia de hoje".
+   - "Nova viagem" abre a mesma confirmação da organizadora, com o texto **"Você vai sair da viagem {nome} e começar uma viagem sua."**. Ao confirmar, sai da visão da convidada e começa uma viagem vazia (`resetTrip`, como a "Nova viagem" de sempre: a viagem em memória é uma só).

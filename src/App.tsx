@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
-import { HashRouter, Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { PlatformProvider, usePlatform } from './context/PlatformContext';
-import { TripProvider, useViewer } from './context/TripContext';
+import { TripProvider } from './context/TripContext';
 import { DocumentsProvider } from './context/DocumentsContext';
 import { MemoriesProvider } from './context/MemoriesContext';
 import { PlatformSwitcher } from './components/shell/PlatformSwitcher';
@@ -63,10 +63,6 @@ function ScrollToTopOnNavigate() {
 }
 
 /** rota só de quem organiza (ajustes-121): na visão da convidada, volta pra Início */
-function OrganizerOnly({ children }: { children: ReactNode }) {
-  return useViewer() === 'convidado' ? <Navigate to="/inicio" replace /> : <>{children}</>;
-}
-
 function GlobalPlatformSwitcher() {
   const location = useLocation();
   if (location.pathname === '/inicio') return null;
@@ -95,7 +91,7 @@ export function App() {
                   <Route path="/roteiro/dicas/:destinationId" element={<LocalTips />} />
                   <Route path="/custos" element={<Costs />} />
                   <Route path="/documentos" element={<Documents />} />
-                  <Route path="/assinatura" element={<OrganizerOnly><Subscription /></OrganizerOnly>} />
+                  <Route path="/assinatura" element={<Subscription />} />
                   {/* créditos de todas as fotos (ajustes-99c), sem menu fixo, aberto pelo rodapé da Início */}
                   <Route path="/creditos" element={<PhotoCredits />} />
                   <Route path="/viagem-passada/:id" element={<PastTrip />} />
