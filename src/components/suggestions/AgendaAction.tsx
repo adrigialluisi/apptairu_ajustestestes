@@ -18,7 +18,8 @@ interface AgendaActionProps {
   inAgenda: boolean;
   onAdd: () => void;
   onView: () => void;
-  onRemove: () => void;
+  /** sem: o menu só tem "Ver na agenda" (visão da convidada, num lugar em que ela não vai) */
+  onRemove?: () => void;
 }
 
 /**
@@ -46,9 +47,11 @@ export function AgendaAction({ name, inAgenda, onAdd, onView, onRemove }: Agenda
         <DropdownMenuItem className={MENU_ITEM} onSelect={onView}>
           <Icon icon={Eye} /> Ver na agenda
         </DropdownMenuItem>
-        <DropdownMenuItem className={MENU_ITEM} onSelect={onRemove}>
-          <Icon icon={Trash2} /> Tirar da agenda
-        </DropdownMenuItem>
+        {onRemove && (
+          <DropdownMenuItem className={MENU_ITEM} onSelect={onRemove}>
+            <Icon icon={Trash2} /> Tirar da agenda
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -252,7 +252,8 @@ function GroupUpdates({ trip }: { trip: ReturnType<typeof useTrip> }) {
   const { custos, convidados } = trip.homeUpdates;
   // lugar a que você já respondeu ("Eu também" / "Eu não vou", ajustes-111) não conta como novidade
   const pending = new Set(pendingGuestPlans(trip.selectedPlaces, trip.answeredPlanIds).map((s) => s.id));
-  const roteiro = trip.homeUpdates.roteiro.filter((id) => pending.has(id));
+  // visão da convidada (ajustes-121, revisão 06/dez): ela não responde a lugar — sem o card do roteiro
+  const roteiro = trip.viewer === 'convidado' ? [] : trip.homeUpdates.roteiro.filter((id) => pending.has(id));
   if (roteiro.length + custos.length + convidados.length === 0) return null;
 
   const members = getMembers(trip);

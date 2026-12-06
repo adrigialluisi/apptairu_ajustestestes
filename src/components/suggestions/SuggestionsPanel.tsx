@@ -115,6 +115,13 @@ export function SuggestionsPanel({ destination, onToast, dayOfSelection, onViewI
     const sel = selectionByPlaceId.get(placeId);
     return !!sel && (sel.addedBy === YOU || sel.alsoWantedBy.includes(YOU));
   };
+  /*
+    Visão da convidada (ajustes-121, revisão 06/dez): o que qualquer pessoa do grupo já pôs aparece
+    como já na agenda (o mesmo "✓ Na agenda" dos seus), sem tag de quem sugeriu e sem pedir resposta;
+    "Tirar da agenda" só no que é dela. A visão da organizadora não muda.
+  */
+  const isGuestView = trip.viewer === 'convidado';
+  const shownInAgenda = (placeId: string) => isMine(placeId) || (isGuestView && selectionByPlaceId.has(placeId));
   // escolhidos por algum convidado (ficam também na categoria deles, exceção do ajustes-87)
   const groupPlaces = cityPlaces.filter((p) => wantersFor(p.id).some((m) => m.id !== YOU));
 
@@ -294,32 +301,31 @@ export function SuggestionsPanel({ destination, onToast, dayOfSelection, onViewI
 
   const placeAction = (place: PlaceEntry, fromSheet = false) => {
     const sel = selectionByPlaceId.get(place.id);
-    const mine = isMine(place.id);
-    const dayISO = mine && sel ? dayOfSelection(sel.id) : null;
+    const inAgenda = shownInAgenda(place.id);
+    const dayISO = inAgenda && sel ? dayOfSelection(sel.id) : null;
     return (
       <AgendaAction
         name={place.name}
-        inAgenda={mine}
+        inAgenda={inAgenda}
         onAdd={() => addPlace(place)}
         onView={() => {
           if (fromSheet) closeDetail();
           if (dayISO && sel) onViewInAgenda(dayISO, sel.id);
         }}
-        onRemove={() => removePlace(place)}
+        onRemove={isMine(place.id) ? () => removePlace(place) : undefined}
       />
     );
   };
 
   const placeCard = (place: PlaceEntry) => {
     const sel = selectionByPlaceId.get(place.id);
-    const mine = isMine(place.id);
     return (
       <PlaceCard
         id={placeCardId(destination.id, place.id)}
         place={place}
-        selected={mine}
+        selected={shownInAgenda(place.id)}
         wanters={wantersFor(place.id)}
-        suggestedBy={suggestedByFor(place.id)}
+        suggestedBy={isGuestView ? undefined : suggestedByFor(place.id)}
         budget={trip.quiz.budget}
         isNew={!!sel && trip.unseenUpdates.roteiro.includes(sel.id)}
         onOpen={() => setDetail({ open: true, target: { kind: 'place', place, wanters: wantersFor(place.id) } })}

@@ -845,6 +845,13 @@ export function Itinerary() {
     const arrange = canArrange(assignment.place);
     const orderIndex = layout.sequence.findIndex((s) => s.id === assignment.place.id);
     const currentPeriod = layout.sequence[orderIndex]?.period;
+    /*
+      Visão da convidada (ajustes-121, revisão 06/dez): ela não responde ao que os outros puseram —
+      sem "Eu também" e "Eu não vou"; sem nenhum item que caiba a ela, o "Alterar" não aparece.
+    */
+    const answers = !isGuestView;
+    const hasAlter =
+      !isGuestView || arrange || (isMyPlace(assignment.place) && !!today && dateISO <= today.dateISO);
     const gasto = expenseParts({
       key: assignment.place.id,
       label,
@@ -863,6 +870,7 @@ export function Itinerary() {
         <>
           {photoButton}
           {gasto.button}
+          {hasAlter && (
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
               {/* "Alterar" no lugar do ⋯ solto (ajustes-95): mesmo estilo e tamanho de Foto e Gasto */}
@@ -948,12 +956,13 @@ export function Itinerary() {
                 </DropdownMenuItem>
               )}
               {/* quem vai (ajustes-111): ninguém tira do roteiro o que o outro quer fazer */}
-              {!isMyPlace(assignment.place) && (
+              {answers && !isMyPlace(assignment.place) && (
                 <DropdownMenuItem className={MENU_ITEM} onSelect={() => alsoGoing(assignment.place)}>
                   <Icon icon={Check} /> Eu também
                 </DropdownMenuItem>
               )}
-              {guestOf(assignment.place).guests.length > 0 &&
+              {answers &&
+                guestOf(assignment.place).guests.length > 0 &&
                 (isMyPlace(assignment.place) || !trip.answeredPlanIds.includes(assignment.place.id)) && (
                   <DropdownMenuItem className={MENU_ITEM} onSelect={() => notGoing(assignment.place)}>
                     <Icon icon={UserX} /> Eu não vou
@@ -967,6 +976,7 @@ export function Itinerary() {
               )}
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </>
       ),
     };
@@ -1487,6 +1497,8 @@ export function Itinerary() {
     const range = dayRanges.find((r) => (assignmentsByDestination.get(r.destinationId) ?? []).some((a) => a.place.id === pin.id));
     const assignment = range && assignmentsByDestination.get(range.destinationId)?.find((a) => a.place.id === pin.id);
     if (!range || !assignment || assignment.skipped || !tripStartISO) return null;
+    // visão da convidada: lugar de outra pessoa em que ela não vai não tem ação no pino
+    if (isGuestView && !canArrange(assignment.place) && !isMyPlace(assignment.place)) return null;
     const startISO = tripStartISO;
     return (
       <MapPinActions
@@ -1505,10 +1517,15 @@ export function Itinerary() {
           // com o mapa filtrado por um dia, o lugar some dele: o "Ver" leva ao dia novo
           show(`Movido pra ${formatISOToAgendaDay(dayISO)}`, { label: 'Ver', onClick: () => setDayFilter(globalDay) });
         }}
-        onRemove={() => {
-          close();
-          removeFromAgenda(assignment.place);
-        }}
+        // visão da convidada (revisão 06/dez): só tira da agenda o lugar em que ela vai
+        onRemove={
+          isGuestView && !isMyPlace(assignment.place)
+            ? undefined
+            : () => {
+                close();
+                removeFromAgenda(assignment.place);
+              }
+        }
       />
     );
   }
@@ -1827,7 +1844,8 @@ export function Itinerary() {
             className={styles.partPanel}
           >
             {/* Sugestões dos convidados (ajustes-100): só com plano sem resposta na cidade */}
-            {guestChoices.length > 0 && (
+            {/* a convidada não responde ao que os outros puseram (ajustes-121, revisão 06/dez) */}
+            {!isGuestView && guestChoices.length > 0 && (
               <Card asChild className="gap-3 px-4">
                 <section id={GUEST_SUGGESTIONS_ID} aria-labelledby={`${GUEST_SUGGESTIONS_ID}-titulo`}>
                   <h3 id={`${GUEST_SUGGESTIONS_ID}-titulo`} className={styles.guestTitle}>

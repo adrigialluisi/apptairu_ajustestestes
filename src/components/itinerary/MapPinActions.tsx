@@ -12,7 +12,8 @@ interface MapPinActionsProps {
   /** dia local atual, já marcado nas pílulas */
   currentDay: string | null;
   onMove: (localDay: number) => void;
-  onRemove: () => void;
+  /** sem: não há "Tirar da agenda" (visão da convidada, num lugar em que ela não vai) */
+  onRemove?: () => void;
 }
 
 /**
@@ -46,9 +47,11 @@ export function MapPinActions({ name, days, currentDay, onMove, onRemove }: MapP
           <Icon icon={CalendarDays} /> Mudar de dia
         </Button>
       )}
-      <Button variant="secondary" fullWidth className="h-11" onClick={onRemove} aria-label={`Tirar ${name} da agenda`}>
-        <Icon icon={Trash2} /> Tirar da agenda
-      </Button>
+      {onRemove && (
+        <Button variant="secondary" fullWidth className="h-11" onClick={onRemove} aria-label={`Tirar ${name} da agenda`}>
+          <Icon icon={Trash2} /> Tirar da agenda
+        </Button>
+      )}
     </>
   );
 }
